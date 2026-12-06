@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planificateur de traversées</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: outil de passerelle, précis et calme, comme un plan de traversée signé par l'officier de quart.
+   IDEA: une carte marine (terre chamois, mer bleutée, route tracée au magenta) qui se redessine à chaque décision.
+   PICTURE: la carte de la croisière avec la route optimisée, les zones de houle et les vitesses par étape.
+   COLOUR and TYPE: encre marine, terre chamois, magenta des cartes pour la route ; Barlow pour titres et chiffres, Inter pour le texte.
+   LAYOUT: constat en titre, indicateurs, puis réglages à gauche et carte à droite ; dessous chronologie, front de Pareto, comparaison, fiche navire, méthode. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a1320);--ink:light-dark(#0f2235,#e5edf6);--muted:light-dark(#4b5b6d,#9fb1c4);
+--line:light-dark(#d6dee7,#22324a);--panel:light-dark(#f3f6f9,#101c2e);--sea:light-dark(#e2eef7,#0e2135);
+--land:light-dark(#f0e0b4,#2c2a21);--landline:light-dark(#c4b083,#4d4736);--track:light-dark(#c0157a,#ff5cb8);
+--hs:light-dark(#1d4f91,#6fa3e6);--navy:light-dark(#123b63,#9cc3ea);--good:light-dark(#0d7a4f,#4fd39b);--bad:light-dark(#b42318,#ff7b6e);
+--warn:light-dark(#9a5b00,#ffc062)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:Barlow,Inter,sans-serif}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.06;margin:0 0 10px;text-wrap:balance;font-weight:700;max-width:30ch}
+h2{font-size:24px;margin:0 0 6px;font-weight:700}h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 10px}.muted{color:var(--muted)}.small{font-size:13px}
+.band{padding:clamp(22px,3.5vw,48px) max(4vw,16px)}.band+.band{border-top:1px solid var(--line)}
+.top{padding-bottom:18px}.wrap{max-width:1320px;margin:0 auto}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:18px}
+.kpi{background:var(--bg);padding:12px 14px}.kpi b{display:block;font:600 clamp(22px,2.4vw,30px)/1.1 Barlow,sans-serif;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--muted)}.kpi i{font-style:normal;font-size:13px;white-space:nowrap}
+.up{color:var(--bad)}.down{color:var(--good)}
+.work{display:grid;grid-template-columns:minmax(250px,310px) minmax(0,1fr);gap:28px;align-items:start}
+form.ctl{display:grid;gap:18px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}legend{font-weight:600;margin-bottom:4px;padding:0}
+label{font-size:14px}select,input[type=number]{font:16px Inter,sans-serif;width:100%;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button,.chip{font:500 14px Inter,sans-serif;min-height:40px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--track);outline-offset:2px}
+.sl{display:grid;grid-template-columns:76px minmax(0,1fr) 42px;align-items:center;gap:8px;font-size:14px}.sl output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--track);min-height:32px}
+details summary{cursor:pointer;font-weight:600;min-height:32px}.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.mapfig{aspect-ratio:1.58;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.tip{position:absolute;pointer-events:none;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.4;max-width:260px;box-shadow:0 6px 18px rgb(0 0 0/.15);opacity:0;transition:opacity .12s}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin-top:10px;align-items:center}
+.sw{display:inline-block;width:18px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px;border:1px solid var(--line)}
+.ln{display:inline-block;width:22px;height:0;border-top:3px solid var(--track);vertical-align:3px;margin-right:5px}
+.tl{display:grid;gap:8px;margin:14px 0 6px}.tlr{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;align-items:center;font-size:13px}
+.tlt{position:relative;height:26px;background:var(--panel);border-radius:6px}.tlt>div{position:absolute;top:4px;height:18px;border-radius:3px}
+.sea{background:var(--navy)}.wait{background:var(--warn)}.stay{background:var(--line)}.win{top:0!important;height:26px!important;border:2px solid var(--good);border-radius:5px;background:transparent}
+.ax{position:relative;height:18px;margin-left:130px;font-size:12px;color:var(--muted)}.ax span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:13px}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}.alerts{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}
+.alerts li{display:grid;grid-template-columns:90px minmax(0,1fr);gap:10px;font-size:14px;padding:8px 10px;border-radius:8px;background:var(--panel)}
+.lv{font-weight:600;font-size:12px}.lv.bloquant{color:var(--bad)}.lv.attention{color:var(--warn)}.lv.info{color:var(--navy)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px}.parfig{height:330px}
+.cmp td{cursor:pointer}.cmp td.cur{outline:2px solid var(--track);outline-offset:-2px;border-radius:6px}.cmp small{display:block;color:var(--muted);font-size:12px;white-space:nowrap}
+.ship{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:36px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:0;font-size:14px}dt{color:var(--muted)}dd{margin:0;font-variant-numeric:tabular-nums}
+.ports{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.ports span{font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid var(--line)}
+.ports .no{color:var(--bad);border-color:currentColor}.fuelfig{height:300px}
+.method{font-size:15px;max-width:900px}.method li{margin-bottom:6px}textarea{width:100%;min-height:140px;font:13px/1.4 ui-monospace,monospace;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:10px 16px;border-radius:8px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
+.blocked{position:absolute;inset:auto 16px 16px 16px;background:var(--bg);border:2px solid var(--bad);color:var(--ink);border-radius:10px;padding:12px 14px;font-size:14px}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.work,.two,.ship{grid-template-columns:minmax(0,1fr)}.work .mapcol{order:-1}}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.tlr{grid-template-columns:76px minmax(0,1fr)}.ax{margin-left:86px}table{font-size:13px}.alerts li{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){#track path.trk{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw 0.9s ease-out forwards}@keyframes draw{to{stroke-dashoffset:0}}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<p class="muted small">Aide à la décision · paquebots en Méditerranée occidentale · graphe de connaissances et optimisation</p>
+<h1 id="finding">Calcul du plan de traversée…</h1>
+<p id="context" class="muted"></p>
+<div class="kpis" id="kpis" aria-live="polite"></div>
+</div></header>
+
+<section class="band"><div class="wrap work">
+<form class="ctl" id="ctl" aria-label="Réglages du scénario">
+<fieldset><legend>Navire et croisière</legend>
+<label for="ship">Navire</label><select id="ship"></select>
+<label for="route">Croisière</label><select id="route"></select>
+</fieldset>
+<fieldset><legend>Météo</legend><div class="seg" id="weather" role="group" aria-label="Scénario météo"></div></fieldset>
+<fieldset><legend>Stratégie</legend><div class="seg" id="presets" role="group" aria-label="Préréglages"></div>
+<div id="weights" style="display:grid;gap:4px;margin-top:6px"></div>
+<p class="small muted" style="margin:0">Poids relatifs, normalisés entre la meilleure et la pire valeur atteignable. La ponctualité reste toujours prioritaire.</p></fieldset>
+<details><summary>Hypothèses économiques et réglementaires</summary>
+<div class="grid2" style="margin-top:10px">
+<div><label for="mgo">MGO (€/t)</label><input type="number" id="mgo" min="200" max="2000" step="10"></div>
+<div><label for="hfo">HFO (€/t)</label><input type="number" id="hfo" min="200" max="2000" step="10"></div>
+<div><label for="eua">Quota CO₂ (€/t)</label><input type="number" id="eua" min="0" max="300" step="5"></div>
+<div><label for="pen">Retard (€/h)</label><input type="number" id="pen" min="0" max="200000" step="1000"></div>
+</div>
+<div class="sl" style="margin-top:10px"><label for="buf">Marge</label><input type="range" id="buf" min="0" max="2" step="0.25"><output id="bufo"></output></div>
+<fieldset style="margin-top:8px"><legend class="small">Zone cétacés (13 nœuds)</legend><div class="seg" id="pssa" role="group" aria-label="Mode PSSA"></div></fieldset>
+<button type="button" class="chip" id="reset" style="margin-top:12px">Revenir aux valeurs par défaut</button>
+</details>
+</form>
+<div class="mapcol">
+<div class="fig mapfig" id="mapfig"><svg id="map" role="img" aria-label="Carte de la croisière avec la route optimisée"></svg><div class="tip" id="tip"></div></div>
+<div class="legend" id="maplegend"></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Chronologie de la croisière</h2>
+<p class="muted small">Navigation en bleu, attente au mouillage en ambre, escale en gris ; le cadre vert est la fenêtre d'arrivée prévue.</p>
+<div class="tl" id="timeline"></div><div class="ax" id="axis"></div>
+<div class="scroll" style="margin-top:18px"><table id="legs"></table></div>
+<ul class="alerts" id="alerts"></ul>
+</div></section>
+
+<section class="band"><div class="wrap two">
+<div><h2>Front de Pareto</h2>
+<p class="muted small">Chaque point est un plan optimal pour un dosage coût / critère. Cliquez sur un point pour l'adopter.</p>
+<div class="seg" id="secsel" role="group" aria-label="Critère mis en balance avec le coût" style="margin:8px 0 6px"></div>
+<div class="fig parfig" id="parfig"><svg id="par" role="img" aria-label="Front de Pareto"></svg><div class="tip" id="tip2"></div></div>
+<p class="small muted" id="parnote"></p></div>
+<div><h2>Toutes les stratégies, toutes les météos</h2>
+<p class="muted small">Coût total et variation par rapport au plan économique de la même météo. Cliquez sur une case pour l'afficher.</p>
+<div class="scroll"><table class="cmp" id="cmp"></table></div></div>
+</div></section>
+
+<section class="band"><div class="wrap ship">
+<div><h2 id="shipname">Fiche navire</h2><dl id="specs"></dl><div class="ports" id="ports"></div></div>
+<div><h3>Consommation par mille selon la houle</h3><div class="fig fuelfig" id="fuelfig"><svg id="fuel" role="img" aria-label="Consommation par mille en fonction de la vitesse"></svg><div class="tip" id="tip3"></div></div>
+<p class="small muted" id="fuelnote"></p></div>
+</div></section>
+
+<section class="band"><div class="wrap method">
+<h2>Comment le plan est calculé</h2>
+<ul>
+<li><b>Graphe de connaissances.</b> Navires, ports, couloirs de navigation, zones de houle et règles (ECA soufre, EU ETS, zone cétacés, Bonifacio) sont exportés du graphe Neo4j du projet. Les routes candidates de chaque étape sont les plus courtes et la plus abritée de la houle (NetworkX).</li>
+<li><b>Physique.</b> Puissance ∝ v³ · (1 + c·Hs²), plus la charge hôtelière ; la houle réduit aussi la vitesse atteignable, et une mer au-delà de la limite du navire interdit la route.</li>
+<li><b>Optimisation exacte.</b> Programmation dynamique sur une grille de 0,5 nœud : une route et une vitesse par étape, accostage dans la fenêtre moins la marge. Le retard est minimisé en premier, puis la combinaison pondérée des critères. Ce moteur donne exactement les mêmes optimums que le MILP Python (HiGHS) sur les 28 cas testés.</li>
+<li><b>Données.</b> Navires réels : MSC Musica et Oasis of the Seas (fiches publiques) ; le navire d'expédition est estimé. Prix de novembre 2026 : MGO environ 1 245 €/t, quota CO₂ 88 €/t. Limites des ports : MedCruise. Les valeurs manquantes sont <b>estimées</b> et listées dans <code>data/raw/provenance.csv</code>.</li><li><b>Limites.</b> Scénarios météo estimés et stationnaires (à remplacer par Copernicus), côtes simplifiées.</li>
+</ul>
+<p class="small muted">Règles intégrées : Med SOx ECA (0,10 % de soufre depuis le 1er mai 2025) · EU ETS maritime (100 % des émissions intra-UE) · PSSA Méditerranée nord-occidentale (MEPC.380(80), 10–13 nœuds recommandés).</p>
+<details style="margin-top:14px"><summary>Utiliser vos propres données</summary>
+<p class="small muted">Collez un JSON au format produit par <code>scripts/export_web_data.py</code> (navires, ports, croisières, zones, routes candidates).</p>
+<textarea id="paste" aria-label="Données JSON"></textarea>
+<p><button type="button" class="btn" id="load">Charger ces données</button> <span id="loadmsg" class="small"></span></p>
+</details>
+</div></section>
+
+<script>/*DATA*/</script>
+<script>/*COAST*/</script>
+<script>/*ENGINE*/</script>
+<script>
+{
+let D = window.WEB_DATA;
+const $ = id => document.getElementById(id);
+const PRESETS = { 'Économique': { cost: 1 }, 'Équilibré': { cost: .5, disc: .3, risk: .2 }, 'Confort': { cost: .3, disc: .6, risk: .1 }, 'Sécurité': { cost: .3, disc: .2, risk: .5 }, 'Bas carbone': { co2: .8, cost: .2 } };
+const WLAB = { cost: 'Coût', co2: 'CO₂', disc: 'Confort', risk: 'Sécurité' };
+const WEATHER = { calme: 'Mer calme', mistral: 'Mistral', libeccio: 'Libeccio' };
+const PAR = { calme: 'Par mer calme', mistral: 'Par mistral', libeccio: 'Par libeccio' };
+const SEC = { disc: 'Inconfort', risk: 'Risque', co2: 'CO₂' };
+const nf = (x, d = 0) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: d, minimumFractionDigits: d }).format(x);
+const pct = (a, b) => b ? (a - b) / Math.abs(b) * 100 : 0;
+const DAYS = ['sam', 'dim', 'lun', 'mar', 'mer', 'jeu', 'ven'];
+const clock = h => { const m = Math.round((18 + h) * 60), d = Math.floor(m / 1440), r = m % 1440; return `${DAYS[d % 7]} ${String(Math.floor(r / 60)).padStart(2, '0')}:${String(r % 60).padStart(2, '0')}`; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+const DEF = () => ({ ship: 'AURORA', route: 'MEDW7', weather: 'mistral', preset: 'Équilibré', w: { ...PRESETS['Équilibré'] }, sec: 'disc',
+  mgo: D.economics.fuel.MGO.price_eur_t, hfo: D.economics.fuel.HFO.price_eur_t, eua: D.economics.eua_price_eur_t,
+  pen: D.economics.lateness_penalty_eur_h, buf: D.economics.schedule_buffer_h, pssa: D.economics.pssa_speed_mode || 'soft' });
+let S = DEF();
+try { const saved = JSON.parse(localStorage.getItem('passage-plan') || 'null'); if (saved && saved.ship) S = { ...S, ...saved }; } catch (e) {}
+const save = () => { try { localStorage.setItem('passage-plan', JSON.stringify(S)); } catch (e) {} };
+
+const econ = () => { const e = JSON.parse(JSON.stringify(D.economics)); e.fuel.MGO.price_eur_t = +S.mgo; e.fuel.HFO.price_eur_t = +S.hfo; e.eua_price_eur_t = +S.eua; e.lateness_penalty_eur_h = +S.pen; e.schedule_buffer_h = +S.buf; e.pssa_speed_mode = S.pssa; return e; };
+const cache = new Map();
+function problem(ship, route, weather) {
+  const key = [ship, route, weather, S.mgo, S.hfo, S.eua, S.pen, S.buf, S.pssa].join('|');
+  if (!cache.has(key)) { const pb = Engine.build(D, ship, route, weather, econ()); cache.set(key, { pb, pay: pb.blocked ? null : Engine.payoff(pb) }); }
+  return cache.get(key);
+}
+
+/* ---------- contrôles ---------- */
+function controls() {
+  $('ship').innerHTML = D.ships.map(s => `<option value="${esc(s.ship_id)}">${esc(s.name)} · ${s.length_m} m</option>`).join('');
+  $('route').innerHTML = D.routes.map(r => `<option value="${esc(r.route_id)}">${esc(r.name.split(' (')[0])}</option>`).join('');
+  $('weather').innerHTML = D.scenarios.map(w => `<button type="button" data-w="${w}">${WEATHER[w] || w}</button>`).join('');
+  $('presets').innerHTML = Object.keys(PRESETS).map(p => `<button type="button" data-p="${p}">${p}</button>`).join('') + '<button type="button" data-p="Personnalisé">Personnalisé</button>';
+  $('weights').innerHTML = Object.keys(WLAB).map(k => `<div class="sl"><label for="w_${k}">${WLAB[k]}</label><input type="range" id="w_${k}" min="0" max="100" step="5"><output id="o_${k}"></output></div>`).join('');
+  $('pssa').innerHTML = '<button type="button" data-m="soft">Recommandation</button><button type="button" data-m="hard">Obligatoire</button>';
+  $('secsel').innerHTML = Object.keys(SEC).map(k => `<button type="button" data-s="${k}">${SEC[k]}</button>`).join('');
+  sync();
+}
+function sync() {
+  $('ship').value = S.ship; $('route').value = S.route;
+  for (const b of $('weather').children) b.setAttribute('aria-pressed', b.dataset.w === S.weather);
+  for (const b of $('presets').children) b.setAttribute('aria-pressed', b.dataset.p === S.preset);
+  for (const b of $('pssa').children) b.setAttribute('aria-pressed', b.dataset.m === S.pssa);
+  for (const b of $('secsel').children) b.setAttribute('aria-pressed', b.dataset.s === S.sec);
+  const tot = Object.values(S.w).reduce((a, b) => a + b, 0) || 1;
+  for (const k in WLAB) { $('w_' + k).value = Math.round((S.w[k] || 0) / tot * 100); $('o_' + k).textContent = Math.round((S.w[k] || 0) / tot * 100) + ' %'; }
+  $('mgo').value = S.mgo; $('hfo').value = S.hfo; $('eua').value = S.eua; $('pen').value = S.pen; $('buf').value = S.buf; $('bufo').textContent = nf(S.buf, 2).replace(/,?0+$/, '') + ' h';
+}
+let timer = null;
+const later = () => { clearTimeout(timer); timer = setTimeout(run, 90); };
+$('ship').addEventListener('change', e => { S.ship = e.target.value; run(); });
+$('route').addEventListener('change', e => { S.route = e.target.value; run(); });
+$('weather').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.weather = b.dataset.w; run(); } });
+$('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.preset = b.dataset.p; if (PRESETS[S.preset]) S.w = { ...PRESETS[S.preset] }; run(); });
+$('pssa').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.pssa = b.dataset.m; run(); } });
+$('secsel').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.sec = b.dataset.s; sync(); save(); drawPareto(); } });
+$('weights').addEventListener('input', e => { const k = e.target.id.slice(2); const tot = Object.values(S.w).reduce((a, b) => a + b, 0) || 1; const nw = {}; for (const j in WLAB) nw[j] = (S.w[j] || 0) / tot * 100; nw[k] = +e.target.value; S.w = nw; S.preset = 'Personnalisé'; for (const j in WLAB) $('o_' + j).textContent = Math.round(nw[j] / (Object.values(nw).reduce((a, b) => a + b, 0) || 1) * 100) + ' %'; for (const b of $('presets').children) b.setAttribute('aria-pressed', b.dataset.p === S.preset); later(); });
+for (const id of ['mgo', 'hfo', 'eua', 'pen']) $(id).addEventListener('change', e => { const v = +e.target.value; if (isFinite(v) && v >= 0) { S[id] = v; run(); } });
+$('buf').addEventListener('input', e => { S.buf = +e.target.value; $('bufo').textContent = nf(S.buf, 2).replace(/,?0+$/, '') + ' h'; later(); });
+$('reset').addEventListener('click', () => { S = DEF(); run(); });
+$('ctl').addEventListener('submit', e => e.preventDefault());
+
+/* ---------- calcul principal ---------- */
+let R = null;
+function run() {
+  sync(); save();
+  const { pb, pay } = problem(S.ship, S.route, S.weather);
+  R = { pb, pay, res: null, base: null };
+  if (!pb.blocked) { R.res = Engine.weighted(pb, pay, S.w); R.base = Engine.weighted(pb, pay, { cost: 1 }); }
+  if (!R.res && !pb.blocked) pb.alerts.push({ level: 'bloquant', cat: 'horaire', leg: '*', msg: 'Aucun plan ne respecte les fenêtres horaires et le retard maximal.' });
+  header(); kpis(); drawMap(); timeline(); legsTable(); alerts(); drawPareto(); shipCard(); drawFuel();
+  setTimeout(compare, 30);
+}
+
+function header() {
+  const ship = D.ships.find(s => s.ship_id === S.ship), route = D.routes.find(r => r.route_id === S.route);
+  $('context').textContent = `${ship.name} · ${route.name.split(' (')[0]} · ${WEATHER[S.weather]} · stratégie ${S.preset.toLowerCase()}`;
+  if (!R.res) { const b = R.pb.alerts.find(a => a.level === 'bloquant'); $('finding').textContent = `Croisière impossible : ${b ? b.msg : 'aucun plan faisable'}`; return; }
+  const k = R.res.k, b = R.base.k, dc = pct(k.costTotal, b.costTotal);
+  if (Math.abs(dc) < 0.05) { $('finding').textContent = `${PAR[S.weather]}, le plan le moins cher coûte ${nf(k.costTotal / 1000)} k€ et arrive à l'heure à chaque escale`; return; }
+  const gains = [['disc', "l'inconfort"], ['risk', 'le risque'], ['co2', 'le CO₂']].map(([m, l]) => [l, pct(k[m], b[m])]).filter(([, v]) => v < -1).map(([l, v]) => `${l} de ${nf(-v)} %`);
+  $('finding').textContent = gains.length ? `${PAR[S.weather]}, cette stratégie coûte ${dc >= 0 ? '+' : ''}${nf(dc, 1)} % et réduit ${gains.join(' et ')}` : `${PAR[S.weather]}, cette stratégie coûte ${dc >= 0 ? '+' : ''}${nf(dc, 1)} % sans gain notable sur les autres critères`;
+}
+
+function kpis() {
+  const items = [['costTotal', 'Coût total', v => nf(v / 1000) + ' k€'], ['fuelTotal', 'Carburant', v => nf(v) + ' t'], ['co2Total', 'CO₂', v => nf(v) + ' t'],
+    ['disc', 'Inconfort', v => nf(v / 1000) + ' k pax·h'], ['risk', 'Risque', v => nf(v)], ['late', 'Retard', v => nf(v, 1) + ' h']];
+  $('kpis').innerHTML = items.map(([k, l, f]) => {
+    if (!R.res) return `<div class="kpi"><span>${l}</span><b>—</b></div>`;
+    const v = R.res.k[k], b = R.base.k[k], d = pct(v, b);
+    const delta = (k === 'late' || Math.abs(d) < 0.5) ? '<i class="muted">= plan économique</i>' : `<i class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${nf(Math.abs(d))} % vs économique</i>`;
+    return `<div class="kpi"><span>${l}</span><b class="num">${f(v)}</b>${delta}</div>`;
+  }).join('');
+}
+
+/* ---------- carte ---------- */
+const LON0 = 0.6, LON1 = 15.4, LAT0 = 37.9, LAT1 = 44.9, KX = Math.cos(41.4 * Math.PI / 180);
+function projector(W, H) {
+  const uw = (LON1 - LON0) * KX, uh = LAT1 - LAT0, sc = Math.min(W / uw, H / uh), ox = (W - uw * sc) / 2, oy = (H - uh * sc) / 2;
+  return ([la, lo]) => [ox + (lo - LON0) * KX * sc, oy + (LAT1 - la) * sc];
+}
+const pathD = (pts, P, close) => pts.map((p, i) => (i ? 'L' : 'M') + P(p).map(v => v.toFixed(1)).join(' ')).join('') + (close ? 'Z' : '');
+const hsFill = hs => `color-mix(in srgb, var(--hs) ${Math.round(Math.max(0, Math.min(1, (hs - 0.6) / 4.2)) * 78)}%, var(--sea))`;
+function tipAt(tip, fig, x, y, html) { tip.innerHTML = html; tip.style.opacity = 1; const W = fig.clientWidth; tip.style.left = Math.min(Math.max(8, x + 14), W - tip.offsetWidth - 8) + 'px'; tip.style.top = Math.max(8, y - tip.offsetHeight - 10) + 'px'; }
+function drawMap() {
+  const svg = $('map'), fig = $('mapfig'), W = fig.clientWidth, H = fig.clientHeight, P = projector(W, H), narrow = W < 560;
+  const nodes = D.nav.nodes, ports = Object.fromEntries(D.ports.map(p => [p.port_id, p]));
+  const pt = id => nodes[id];
+  let s = `<defs><clipPath id="frame"><rect width="${W}" height="${H}"/></clipPath></defs><rect width="${W}" height="${H}" fill="var(--sea)"/>`;
+  s += '<g clip-path="url(#frame)">';
+  [...D.weather_zones].filter(z => z.zone_id !== 'WZ_OPEN').sort((a, b) => b.priority - a.priority).forEach(z => {
+    s += `<path d="${pathD(z.polygon, P, 1)}" fill="${hsFill(z.hs[S.weather])}" stroke="none" data-z="${z.zone_id}"/>`;
+  });
+  const land = [...Object.values(COAST), ...Object.values(D.land)];
+  land.forEach(poly => { s += `<path d="${pathD(poly, P, 1)}" fill="var(--land)" stroke="var(--landline)" stroke-width="1"/>`; });
+  D.reg_zones.filter(z => z.type !== 'ECA').forEach(z => { s += `<path d="${pathD(z.polygon, P, 1)}" fill="none" stroke="var(--navy)" stroke-width="1.4" stroke-dasharray="6 5" opacity=".75" pointer-events="none"/>`; });
+  D.nav.edges.forEach(([a, b]) => { const [x1, y1] = P(pt(a)), [x2, y2] = P(pt(b)); s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--ink)" stroke-opacity=".08" stroke-width="1"/>`; });
+  const route = D.routes.find(r => r.route_id === S.route);
+  route.legs.forEach(l => (D.options[`${l.leg_id}|${S.weather}`] || []).forEach(o => { s += `<path d="${pathD(o.path.map(pt), P)}" fill="none" stroke="var(--ink)" stroke-opacity=".35" stroke-width="1.2" stroke-dasharray="2 4"/>`; }));
+  s += '</g><g id="track">';
+  if (R.res) R.res.legs.forEach((l, i) => {
+    const d = pathD(l.path.map(pt), P);
+    s += `<path class="trk" d="${d}" fill="none" stroke="var(--track)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    s += `<path class="hit" data-i="${i}" d="${d}" fill="none" stroke="transparent" stroke-width="16"/>`;
+  });
+  s += '</g>';
+  const onRoute = new Set(route.legs.flatMap(l => [l.from_port, l.to_port]));
+  D.ports.forEach(p => {
+    const [x, y] = P([p.lat, p.lon]), on = onRoute.has(p.port_id);
+    if (!on && narrow) return;
+    s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${on ? 5 : 3}" fill="${on ? 'var(--ink)' : 'var(--muted)'}" stroke="var(--bg)" stroke-width="1.5"/>`;
+    s += `<text x="${(x + 7).toFixed(1)}" y="${(y - 6).toFixed(1)}" font-size="${on ? 13 : 11}" font-weight="${on ? 600 : 400}" fill="var(--ink)" stroke="var(--land)" stroke-width="3" paint-order="stroke">${esc(p.name.replace(' de Majorque', '').replace('-sur-Mer', ''))}</text>`;
+  });
+  if (R.res) R.res.legs.forEach((l, i) => {
+    const pts = l.path.map(pt), m = pts[Math.floor(pts.length / 2)], m2 = pts[Math.max(0, Math.floor(pts.length / 2) - 1)];
+    const [x, y] = P([(m[0] + m2[0]) / 2, (m[1] + m2[1]) / 2]);
+    s += `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--track)" stroke="var(--sea)" stroke-width="4" paint-order="stroke" pointer-events="none">${narrow ? i + 1 : nf(l.v, 1) + ' nd'}</text>`;
+  });
+  svg.innerHTML = s;
+  svg.querySelectorAll('path.trk').forEach(p => p.style.setProperty('--len', Math.ceil(p.getTotalLength())));
+  const tip = $('tip');
+  svg.onmousemove = e => {
+    const r = fig.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = e.target;
+    if (t.classList.contains('hit')) {
+      const l = R.res.legs[+t.dataset.i], worst = Object.keys(l.wnm).filter(z => l.wnm[z] > 1).map(z => D.weather_zones.find(w => w.zone_id === z)).sort((a, b) => b.hs[S.weather] - a.hs[S.weather])[0];
+      tipAt(tip, fig, x, y, `<b>Étape ${+t.dataset.i + 1} · ${esc(ports[l.from].name)} → ${esc(ports[l.to].name)}</b><br>Route ${esc(l.label)} · ${nf(l.dist)} nm<br>${nf(l.v, 1)} nœuds · ${nf(l.fuel)} t de carburant${worst ? `<br>Houle max : ${nf(worst.hs[S.weather], 1)} m (${esc(worst.name)})` : ''}`);
+    } else if (t.dataset.z) {
+      const z = D.weather_zones.find(w => w.zone_id === t.dataset.z);
+      tipAt(tip, fig, x, y, `<b>${esc(z.name)}</b><br>Houle ${nf(z.hs[S.weather], 1)} m · vent ${nf(z.wind[S.weather])} nœuds`);
+    } else tip.style.opacity = 0;
+  };
+  svg.onmouseleave = () => { tip.style.opacity = 0; };
+  fig.querySelectorAll('.blocked').forEach(n => n.remove());
+  if (!R.res) { const d = document.createElement('div'); d.className = 'blocked'; const b = R.pb.alerts.find(a => a.level === 'bloquant'); d.textContent = 'Pas de route tracée : ' + (b ? b.msg : 'aucun plan faisable'); fig.appendChild(d); }
+  $('maplegend').innerHTML = `<span>Houle :</span>${[1, 2, 3, 4.5].map(h => `<span><i class="sw" style="background:${hsFill(h)}"></i>${nf(h, 1)} m</span>`).join('')}<span><i class="ln"></i>route optimisée</span><span><i class="ln" style="border-top:2px dotted var(--muted)"></i>routes candidates</span><span><i class="ln" style="border-top:2px dashed var(--navy)"></i>zone cétacés et Bonifacio</span><span>Côtes simplifiées</span>`;
+}
+
+/* ---------- chronologie, tableau, alertes ---------- */
+function timeline() {
+  if (!R.res) { $('timeline').innerHTML = '<p class="muted">Aucun plan à afficher.</p>'; $('axis').innerHTML = ''; return; }
+  const L = R.res.legs, T = Math.max(...L.map(l => l.berth + l.stay), ...L.map(l => l.close)) + 2, p = h => (h / T * 100).toFixed(2) + '%';
+  const short = id => id.slice(2, 5);
+  $('timeline').innerHTML = L.map((l, i) => `<div class="tlr"><span><b>${i + 1}</b> ${short(l.from)} → ${short(l.to)}</span><div class="tlt" title="Départ ${clock(l.dep)}, arrivée ${clock(l.arr)}">
+<div class="win" style="left:${p(l.open)};width:${p(l.close - l.open)}"></div>
+<div class="sea" style="left:${p(l.dep)};width:${p(l.sea)}"></div>
+${l.wait > 0.01 ? `<div class="wait" style="left:${p(l.arr)};width:${p(l.wait)}"></div>` : ''}
+${l.stay ? `<div class="stay" style="left:${p(l.berth)};width:${p(l.stay)}"></div>` : ''}</div></div>`).join('');
+  const ticks = [], step = $('timeline').clientWidth < 520 ? 48 : 24; for (let h = 6; h < T; h += step) ticks.push(h);
+  $('axis').innerHTML = ticks.map(h => `<span style="left:${p(h)}">${clock(h).split(' ')[0]}${step === 24 ? ' 0h' : ''}</span>`).join('');
+}
+function legsTable() {
+  if (!R.res) { $('legs').innerHTML = ''; return; }
+  const ports = Object.fromEntries(D.ports.map(p => [p.port_id, p]));
+  $('legs').innerHTML = `<thead><tr><th>Étape</th><th>Route</th><th class="n">Distance</th><th class="n">Vitesse</th><th class="n">Départ</th><th class="n">Arrivée</th><th class="n">Fenêtre</th><th class="n">Attente</th><th class="n">Carburant</th><th class="n">Coût</th></tr></thead><tbody>` +
+    R.res.legs.map((l, i) => `<tr><td>${i + 1}. ${esc(ports[l.from].name)} → ${esc(ports[l.to].name)}</td><td>${esc(l.label)}</td><td class="n">${nf(l.dist)} nm</td><td class="n">${nf(l.v, 1)} nd</td><td class="n">${clock(l.dep)}</td><td class="n">${clock(l.arr)}${l.late > 0.01 ? ` <span class="up">+${nf(l.late, 1)} h</span>` : ''}</td><td class="n">${clock(l.open).slice(4)}–${clock(l.close).slice(4)}</td><td class="n">${nf(l.wait, 1)} h</td><td class="n">${nf(l.fuel)} t</td><td class="n">${nf(l.cost / 1000)} k€</td></tr>`).join('') +
+    `</tbody><tfoot><tr><td><b>Total</b></td><td></td><td class="n"><b>${nf(R.res.legs.reduce((a, l) => a + l.dist, 0))} nm</b></td><td></td><td></td><td></td><td></td><td class="n">${nf(R.res.k.wait, 1)} h</td><td class="n"><b>${nf(R.res.k.fuel)} t</b></td><td class="n"><b>${nf(R.res.k.cost / 1000)} k€</b></td></tr></tfoot>`;
+}
+function planAlerts() {
+  const out = [...R.pb.alerts]; if (!R.res) return out;
+  R.res.legs.forEach((l, i) => {
+    for (const z in l.wnm) { const zz = D.weather_zones.find(w => w.zone_id === z), h = zz.hs[S.weather]; if (l.wnm[z] >= 1 && h >= 3) out.push({ level: 'attention', cat: 'météo', leg: i + 1, msg: `${zz.name} : houle ${nf(h, 1)} m sur ${nf(l.wnm[z])} nm` }); }
+    const ps = l.rnm.RZ_NWMED_PSSA || 0; if (R.pb.cfg.pssaSpeed && ps >= 1 && l.v > R.pb.cfg.pssaSpeed) out.push({ level: 'attention', cat: 'vitesse', leg: i + 1, msg: `${nf(l.v, 1)} nœuds sur ${nf(ps)} nm de zone cétacés (10–13 nœuds recommandés si des cétacés sont signalés)` });
+    if ((l.rnm.RZ_BONIF || 0) >= 1) out.push({ level: 'info', cat: 'détroit', leg: i + 1, msg: 'Passage des Bouches de Bonifacio : pilotage recommandé' });
+    if (l.late > 0.01) out.push({ level: 'attention', cat: 'horaire', leg: i + 1, msg: `Retard de ${nf(l.late, 1)} h à l'arrivée` });
+  });
+  return out;
+}
+function alerts() {
+  const a = planAlerts(), order = { bloquant: 0, attention: 1, info: 2 }, lab = { bloquant: 'Bloquant', attention: 'Attention', info: 'Info' };
+  a.sort((x, y) => order[x.level] - order[y.level]);
+  $('alerts').innerHTML = a.length ? a.map(x => `<li><span class="lv ${x.level}">${lab[x.level]} · ${esc(x.cat)}</span><span>${x.leg !== '*' ? `Étape ${esc(String(x.leg).replace(/^.*_L/, ''))} : ` : ''}${esc(x.msg)}</span></li>`).join('') : '<li><span class="lv info">Info</span><span>Aucune alerte pour ce plan.</span></li>';
+}
+
+/* ---------- Pareto ---------- */
+function axes(W, H, m, xs, ys, fx, fy, xl, yl) {
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), px = (x1 - x0) * .08 || Math.abs(x0) * .05 || 1, py = (y1 - y0) * .1 || Math.abs(y0) * .05 || 1;
+  const X = v => m.l + (v - (x0 - px)) / ((x1 + px) - (x0 - px)) * (W - m.l - m.r), Y = v => H - m.b - (v - (y0 - py)) / ((y1 + py) - (y0 - py)) * (H - m.t - m.b);
+  let s = '';
+  const nt = W < 520 ? 3 : 5;
+  for (let i = 0; i <= nt; i++) { const v = (x0 - px) + i / nt * ((x1 + px) - (x0 - px)); s += `<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--line)"/><text x="${X(v)}" y="${H - m.b + 16}" text-anchor="middle" font-size="12" fill="var(--muted)">${fx(v)}</text>`; }
+  for (let i = 0; i <= 4; i++) { const v = (y0 - py) + i / 4 * ((y1 + py) - (y0 - py)); s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--muted)">${fy(v)}</text>`; }
+  s += `<text x="${W - m.r}" y="${m.t - 8}" text-anchor="end" font-size="12" fill="var(--muted)">${xl} →</text><text x="${m.l}" y="${m.t - 8}" font-size="12" fill="var(--muted)">↑ ${yl}</text>`;
+  return { X, Y, s };
+}
+let FRONT = [];
+function drawPareto() {
+  const svg = $('par'), fig = $('parfig'), W = fig.clientWidth, H = fig.clientHeight;
+  if (!R.res) { svg.innerHTML = ''; $('parnote').textContent = 'Pas de front : la croisière est impossible dans ce scénario.'; return; }
+  FRONT = Engine.front(R.pb, R.pay, S.sec, 24);
+  const kn = Engine.knee(FRONT), cur = { x: R.res.k.cost, y: R.res.k[S.sec] };
+  const fy = S.sec === 'disc' ? v => nf(v / 1000) + ' k' : v => nf(v);
+  const A = axes(W, H, { l: 58, r: 14, t: 24, b: 30 }, [...FRONT.map(p => p.x), cur.x], [...FRONT.map(p => p.y), cur.y], v => nf(v / 1000) + ' k€', fy, 'Coût de mer', SEC[S.sec] + (S.sec === 'disc' ? ' (pax·h)' : S.sec === 'co2' ? ' (t)' : ''));
+  let s = A.s + `<path d="${FRONT.map((p, i) => (i ? 'L' : 'M') + A.X(p.x).toFixed(1) + ' ' + A.Y(p.y).toFixed(1)).join('')}" fill="none" stroke="var(--navy)" stroke-width="2"/>`;
+  FRONT.forEach((p, i) => { s += `<circle data-i="${i}" cx="${A.X(p.x)}" cy="${A.Y(p.y)}" r="7" fill="var(--navy)" stroke="var(--bg)" stroke-width="2" style="cursor:pointer"/>`; });
+  if (kn && FRONT.length > 2) s += `<circle cx="${A.X(kn.x)}" cy="${A.Y(kn.y)}" r="13" fill="none" stroke="var(--good)" stroke-width="2.5" pointer-events="none"/>`;
+  s += `<circle cx="${A.X(cur.x)}" cy="${A.Y(cur.y)}" r="9" fill="none" stroke="var(--track)" stroke-width="3" pointer-events="none"/>`;
+  svg.innerHTML = s;
+  $('parnote').innerHTML = FRONT.length === 1 ? `Un seul point : le coût et ${SEC[S.sec].toLowerCase()} ne sont pas en conflit dans ce scénario (à carburant fixé, le CO₂ suit le coût).` : `<span style="color:var(--track)">●</span> plan affiché · <span style="color:var(--good)">○</span> meilleur compromis (coude) · ${FRONT.length} plans optimaux.`;
+  const tip = $('tip2');
+  svg.onmousemove = e => { const t = e.target; if (t.dataset.i == null) { tip.style.opacity = 0; return; } const p = FRONT[+t.dataset.i], r = fig.getBoundingClientRect(); tipAt(tip, fig, e.clientX - r.left, e.clientY - r.top, `<b>${nf(p.x / 1000, 1)} k€</b> · ${SEC[S.sec]} ${fy(p.y)}<br>Poids : coût ${nf((1 - p.lam) * 100)} %, ${SEC[S.sec].toLowerCase()} ${nf(p.lam * 100)} %<br><span class="muted">Cliquer pour adopter ce plan</span>`); };
+  svg.onmouseleave = () => { tip.style.opacity = 0; };
+  svg.onclick = e => { const t = e.target; if (t.dataset.i == null) return; const p = FRONT[+t.dataset.i]; S.w = { cost: (1 - p.lam) * 100 + 0.01, [S.sec]: p.lam * 100 + 0.01 }; S.preset = 'Personnalisé'; run(); };
+}
+
+/* ---------- comparaison ---------- */
+function compare() {
+  const rows = Object.keys(PRESETS), cols = D.scenarios;
+  const cell = {};
+  cols.forEach(w => { const { pb, pay } = problem(S.ship, S.route, w); if (pb.blocked) return; const base = Engine.weighted(pb, pay, PRESETS['Économique']); rows.forEach(p => { const r = Engine.weighted(pb, pay, PRESETS[p]); if (r && base) cell[p + '|' + w] = { r, base }; }); });
+  $('cmp').innerHTML = `<thead><tr><th>Stratégie</th>${cols.map(w => `<th class="n">${WEATHER[w]}</th>`).join('')}</tr></thead><tbody>` + rows.map(p => `<tr><th>${p}</th>${cols.map(w => {
+    const c = cell[p + '|' + w], cur = p === S.preset && w === S.weather ? ' cur' : '';
+    if (!c) return `<td class="n${cur}" data-p="${p}" data-w="${w}"><span class="muted">impossible</span></td>`;
+    const dc = pct(c.r.k.costTotal, c.base.k.costTotal), dd = pct(c.r.k.disc, c.base.k.disc), dr = pct(c.r.k.risk, c.base.k.risk);
+    return `<td class="n${cur}" data-p="${p}" data-w="${w}"><b>${nf(c.r.k.costTotal / 1000)} k€</b><small>${Math.abs(dc) < .05 ? 'référence' : (dc > 0 ? '+' : '') + nf(dc, 1) + ' % coût'}</small>${Math.abs(dd) >= 1 ? `<small>inconfort ${dd > 0 ? '+' : '−'}${nf(Math.abs(dd))} %</small>` : ''}${Math.abs(dr) >= 1 ? `<small>risque ${dr > 0 ? '+' : '−'}${nf(Math.abs(dr))} %</small>` : ''}</td>`;
+  }).join('')}</tr>`).join('') + '</tbody>';
+}
+$('cmp').addEventListener('click', e => { const td = e.target.closest('td[data-p]'); if (!td) return; S.preset = td.dataset.p; S.weather = td.dataset.w; S.w = { ...PRESETS[S.preset] }; run(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+/* ---------- fiche navire ---------- */
+function shipCard() {
+  const s = D.ships.find(x => x.ship_id === S.ship), P = Engine.perf(s), ok = new Set(D.compatible[S.ship]);
+  $('shipname').textContent = s.name;
+  const rows = [['Longueur × largeur', `${nf(s.length_m)} × ${nf(s.beam_m, 1)} m`], ["Tirant d'eau", `${nf(s.draft_m, 1)} m`], ['Jauge brute', nf(s.gt) + ' GT'], ['Passagers / équipage', `${nf(s.pax)} / ${nf(s.crew)}`],
+    ['Vitesse de service', `${nf(s.v_ref_kn, 1)} nœuds`], ['Vitesse max (mer calme)', `${nf(P.vmax(0), 1)} nœuds`], ['Puissance hôtelière', `${nf(s.p_hotel_mw, 1)} MW`],
+    ['Carburant', `${s.fuel_type}${String(s.scrubber) === 'true' ? ' + scrubber' : ''}`], ['Houle maximale admise', `${nf(s.hs_limit_m, 1)} m`], ['Vitesse la plus économique', `${nf(P.vEco(0), 1)} nœuds`]];
+  $('specs').innerHTML = rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+  $('ports').innerHTML = D.ports.map(p => ok.has(p.port_id) ? `<span>✓ ${esc(p.name)}</span>` : `<span class="no" title="${p.max_length_m < s.length_m ? 'trop long' : "tirant d'eau"}">✗ ${esc(p.name)}</span>`).join('');
+}
+function drawFuel() {
+  const s = D.ships.find(x => x.ship_id === S.ship), P = Engine.perf(s), svg = $('fuel'), fig = $('fuelfig'), W = fig.clientWidth, H = fig.clientHeight;
+  const series = [[0, 'var(--navy)', 'mer calme'], [2.5, 'var(--warn)', 'Hs 2,5 m'], [4.5, 'var(--track)', 'Hs 4,5 m']].filter(([h]) => h <= s.hs_limit_m);
+  const data = series.map(([h, c, l]) => { const vs = []; for (let v = 8; v <= P.vmax(h) + 1e-9; v += 0.25) vs.push([v, P.perNm(v, h)]); return { h, c, l, vs }; });
+  const all = data.flatMap(d => d.vs);
+  const A = axes(W, H, { l: 52, r: 14, t: 24, b: 30 }, all.map(p => p[0]), all.map(p => p[1]), v => nf(v) + ' nd', v => nf(v, 2), 'Vitesse', 't / mille');
+  let o = A.s;
+  data.forEach(d => { o += `<path d="${d.vs.map((p, i) => (i ? 'L' : 'M') + A.X(p[0]).toFixed(1) + ' ' + A.Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="${d.c}" stroke-width="2.5"/>`; const e = d.vs.at(-1); o += `<text x="${A.X(e[0]) - 4}" y="${A.Y(e[1]) - 8}" text-anchor="end" font-size="12" font-weight="600" fill="${d.c}">${d.l}</text>`; });
+  const ve = P.vEco(0); o += `<line x1="${A.X(ve)}" x2="${A.X(ve)}" y1="24" y2="${H - 30}" stroke="var(--muted)" stroke-dasharray="4 4"/><text x="${A.X(ve) + 6}" y="40" font-size="12" fill="var(--muted)">plus économique</text>`;
+  o += `<rect x="52" y="24" width="${W - 66}" height="${H - 54}" fill="transparent" id="fhit"/>`;
+  svg.innerHTML = o;
+  $('fuelnote').textContent = `À ${nf(s.v_ref_kn)} nœuds, le ${s.name.replace(/ \((réel|estimé|fictif)\)/, '')} brûle ${nf(P.rate(s.v_ref_kn, 0) * 24)} t par jour. En dessous de ${nf(ve, 1)} nœuds, chaque mille coûte plus cher : la charge hôtelière tourne plus longtemps.`;
+  const tip = $('tip3');
+  svg.onmousemove = e => { const r = fig.getBoundingClientRect(), x = e.clientX - r.left; if (e.target.id !== 'fhit') { tip.style.opacity = 0; return; } const lo = all[0][0], v = Math.round((lo + (x - 52) / (W - 66) * (Math.max(...all.map(p => p[0])) - lo)) * 4) / 4; tipAt(tip, fig, x, e.clientY - r.top, `<b>${nf(v, 2)} nœuds</b><br>` + data.filter(d => v <= P.vmax(d.h)).map(d => `${d.l} : ${nf(P.perNm(v, d.h), 3)} t/mille`).join('<br>')); };
+  svg.onmouseleave = () => { tip.style.opacity = 0; };
+}
+
+/* ---------- données personnelles ---------- */
+$('load').addEventListener('click', () => {
+  try {
+    const nd = JSON.parse($('paste').value);
+    for (const k of ['economics', 'ships', 'ports', 'routes', 'scenarios', 'weather_zones', 'reg_zones', 'nav', 'options', 'compatible', 'regulations']) if (!(k in nd)) throw new Error(`clé « ${k} » manquante`);
+    D = nd; cache.clear(); S = DEF(); controls(); run(); $('loadmsg').textContent = 'Données chargées.';
+  } catch (err) { $('loadmsg').textContent = 'Impossible de charger : ' + err.message; }
+});
+
+controls();
+if (!D.ships.some(s => s.ship_id === S.ship) || !D.routes.some(r => r.route_id === S.route)) S = DEF();
+run();
+const ro = new ResizeObserver(() => { if (R) { drawMap(); drawPareto(); drawFuel(); } });
+ro.observe($('mapfig')); ro.observe($('parfig')); ro.observe($('fuelfig'));
+}
+</script>
+</body>
+</html>

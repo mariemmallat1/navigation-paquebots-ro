@@ -1,0 +1,10 @@
+zone_id,name,priority,lats,lons
+WZ_LION_OFF,Golfe du Lion (large),2,41.4;42.8;42.8;41.4,3.0;3.0;7.0;7.0
+WZ_LION_COAST,"Golfe du Lion (côtier, abrité par fetch court)",1,41.6;43.6;43.6;42.8;42.8;41.6,2.9;2.9;5.5;5.5;3.6;3.6
+WZ_LIGURE,Provence et mer Ligure,3,42.8;44.6;44.6;42.8,5.5;5.5;10.0;10.0
+WZ_BONIF,Bouches de Bonifacio,4,41.0;41.6;41.6;41.0,8.0;8.0;9.8;9.8
+WZ_TYRRH_N,Tyrrhénienne nord,5,41.0;43.2;43.2;41.0,9.6;9.6;12.8;12.8
+WZ_TYRRH_S,Tyrrhénienne sud,6,38.5;41.0;41.0;38.5,9.8;9.8;15.5;15.5
+WZ_SARD_W,Ouest et sud Sardaigne,7,37.5;41.4;41.4;37.5,3.8;3.8;9.8;9.8
+WZ_BALEAR,Mer des Baléares,8,38.5;41.4;41.4;38.5,0.5;0.5;3.8;3.8
+WZ_OPEN,Autres eaux,99,30.0;46.0;46.0;30.0,-6.0;-6.0;37.0;37.0

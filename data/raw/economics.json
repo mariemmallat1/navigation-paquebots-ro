@@ -1,0 +1,29 @@
+{
+ "_note": "Prix de novembre 2026. Statut de chaque valeur dans data/raw/provenance.csv : réel = source publique ; dérivé = calculé à partir de valeurs réelles ; estimé = hypothèse plausible faute de donnée publique.",
+ "fuel": {
+  "MGO": {
+   "price_eur_t": 1245.0,
+   "co2_factor": 3.206,
+   "sulphur_pct": 0.1
+  },
+  "HFO": {
+   "price_eur_t": 600.0,
+   "co2_factor": 3.114,
+   "sulphur_pct": 2.5
+  }
+ },
+ "eua_price_eur_t": 88.0,
+ "lateness_penalty_eur_h": 25000.0,
+ "max_lateness_h": 6.0,
+ "speeds_kn": {
+  "min": 10.0,
+  "max": 23.0,
+  "step": 0.5
+ },
+ "comfort_hs_threshold_m": 1.5,
+ "risk_hs_threshold_m": 2.5,
+ "pssa_speed_mode": "soft",
+ "k_candidate_routes": 4,
+ "schedule_buffer_h": 0.5,
+ "eur_usd": 1.1
+}

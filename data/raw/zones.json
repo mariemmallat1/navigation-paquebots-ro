@@ -1,0 +1,681 @@
+{
+ "_note": "Polygones (lat, lon) simplifiés (estimés). Zones réglementaires et règles : réelles. Hauteurs de houle Hs des 3 scénarios : ESTIMÉES, calibrées sur des ordres de grandeur réels (tempêtes de mistral du golfe du Lion : Hs 5 à 8 m). Source réelle à brancher : Copernicus MEDSEA_MULTIYEAR_WAV_006_012.",
+ "weather_zones": [
+  {
+   "zone_id": "WZ_LION_OFF",
+   "name": "Golfe du Lion (large)",
+   "priority": 2,
+   "polygon": [
+    [
+     41.4,
+     3.0
+    ],
+    [
+     42.8,
+     3.0
+    ],
+    [
+     42.8,
+     7.0
+    ],
+    [
+     41.4,
+     7.0
+    ]
+   ],
+   "forecasts": {
+    "calme": {
+     "hs_m": 1.0,
+     "wind_kn": 10
+    },
+    "mistral": {
+     "hs_m": 4.5,
+     "wind_kn": 40
+    },
+    "libeccio": {
+     "hs_m": 1.5,
+     "wind_kn": 15
+    }
+   }
+  },
+  {
+   "zone_id": "WZ_LION_COAST",
+   "name": "Golfe du Lion (côtier, abrité par fetch court)",
+   "priority": 1,
+   "polygon": [
+    [
+     41.6,
+     2.9
+    ],
+    [
+     43.6,
+     2.9
+    ],
+    [
+     43.6,
+     5.5
+    ],
+    [
+     42.8,
+     5.5
+    ],
+    [
+     42.8,
+     3.6
+    ],
+    [
+     41.6,
+     3.6
+    ]
+   ],
+   "forecasts": {
+    "calme": {
+     "hs_m": 0.8,
+     "wind_kn": 8
+    },
+    "mistral": {
+     "hs_m": 2.0,
+     "wind_kn": 35
+    },
+    "libeccio": {
+     "hs_m": 1.0,
+     "wind_kn": 12
+    }
+   }
+  },
+  {
+   "zone_id": "WZ_LIGURE",
+   "name": "Provence et mer Ligure",
+   "priority": 3,
+   "polygon": [
+    [
+     42.8,
+     5.5
+    ],
+    [
+     44.6,
+     5.5
+    ],
+    [
+     44.6,
+     10.0
+    ],
+    [
+     42.8,
+     10.0
+    ]
+   ],
+   "forecasts": {
+    "calme": {
+     "hs_m": 0.8,
+     "wind_kn": 8
+    },
+    "mistral": {
+     "hs_m": 2.5,
+     "wind_kn": 30
+    },
+    "libeccio": {
+     "hs_m": 3.5,
+     "wind_kn": 35
+    }
+   }
+  },
+  {
+   "zone_id": "WZ_BONIF",
+   "name": "Bouches de Bonifacio",
+   "priority": 4,
+   "polygon": [
+    [
+     41.0,
+     8.0
+    ],
+    [
+     41.6,
+     8.0
+    ],
+    [
+     41.6,
+     9.8
+    ],
+    [
+     41.0,
+     9.8
+    ]
+   ],
+   "forecasts": {
+    "calme": {
+     "hs_m": 1.0,
+     "wind_kn": 12
+    },
+    "mistral": {
+     "hs_m": 3.0,
+     "wind_kn": 40
+    },
+    "libeccio": {
+     "hs_m": 2.5,
+     "wind_kn": 30
+    }
+   }
+  },
+  {
+   "zone_id": "WZ_TYRRH_N",
+   "name": "Tyrrhénienne nord",
+   "priority": 5,
+   "polygon": [
+    [
+     41.0,
+     9.6
+    ],
+    [
+     43.2,
+     9.6
+    ],
+    [
+     43.2,
+     12.8
+    ],
+    [
+     41.0,
+     12.8
+    ]
+   ],
+   "forecasts": {
+    "calme": {
+     "hs_m": 0.8,
+     "wind_kn": 8
+    },
+    "mistral": {
+     "hs_m": 1.2,
+     "wind_kn": 15
+    },
+    "libeccio": {
+     "hs_m": 3.0,
+     "wind_kn": 30
+    }
+   }
+  },
+  {
+   "zone_id": "WZ_TYRRH_S",
+   "name": "Tyrrhénienne sud",
+   "priority": 6,
+   "polygon": [
+    [
+     38.5,
+     9.8
+    ],
+    [
+     41.0,
+     9.8
+    ],
+    [
+     41.0,
+     15.5
+    ],
+    [
+     38.5,
+     15.5
+    ]
+   ],
+   "forecasts": {
+    "calme": {
+     "hs_m": 1.0,
+     "wind_kn": 10
+    },
+    "mistral": {
+     "hs_m": 1.5,
+     "wind_kn": 18
+    },
+    "libeccio": {
+     "hs_m": 2.0,
+     "wind_kn": 22
+    }
+   }
+  },
+  {
+   "zone_id": "WZ_SARD_W",
+   "name": "Ouest et sud Sardaigne",
+   "priority": 7,
+   "polygon": [
+    [
+     37.5,
+     3.8
+    ],
+    [
+     41.4,
+     3.8
+    ],
+    [
+     41.4,
+     9.8
+    ],
+    [
+     37.5,
+     9.8
+    ]
+   ],
+   "forecasts": {
+    "calme": {
+     "hs_m": 1.2,
+     "wind_kn": 12
+    },
+    "mistral": {
+     "hs_m": 3.5,
+     "wind_kn": 35
+    },
+    "libeccio": {
+     "hs_m": 2.0,
+     "wind_kn": 20
+    }
+   }
+  },
+  {
+   "zone_id": "WZ_BALEAR",
+   "name": "Mer des Baléares",
+   "priority": 8,
+   "polygon": [
+    [
+     38.5,
+     0.5
+    ],
+    [
+     41.4,
+     0.5
+    ],
+    [
+     41.4,
+     3.8
+    ],
+    [
+     38.5,
+     3.8
+    ]
+   ],
+   "forecasts": {
+    "calme": {
+     "hs_m": 0.8,
+     "wind_kn": 8
+    },
+    "mistral": {
+     "hs_m": 3.0,
+     "wind_kn": 30
+    },
+    "libeccio": {
+     "hs_m": 1.5,
+     "wind_kn": 15
+    }
+   }
+  },
+  {
+   "zone_id": "WZ_OPEN",
+   "name": "Autres eaux",
+   "priority": 99,
+   "polygon": [
+    [
+     30.0,
+     -6.0
+    ],
+    [
+     46.0,
+     -6.0
+    ],
+    [
+     46.0,
+     37.0
+    ],
+    [
+     30.0,
+     37.0
+    ]
+   ],
+   "forecasts": {
+    "calme": {
+     "hs_m": 1.0,
+     "wind_kn": 10
+    },
+    "mistral": {
+     "hs_m": 1.5,
+     "wind_kn": 15
+    },
+    "libeccio": {
+     "hs_m": 1.5,
+     "wind_kn": 15
+    }
+   }
+  }
+ ],
+ "reg_zones": [
+  {
+   "zone_id": "RZ_MED_ECA",
+   "name": "Med SOx ECA (MARPOL Annexe VI)",
+   "type": "ECA",
+   "polygon": [
+    [
+     30.0,
+     -5.6
+    ],
+    [
+     46.0,
+     -5.6
+    ],
+    [
+     46.0,
+     36.5
+    ],
+    [
+     30.0,
+     36.5
+    ]
+   ]
+  },
+  {
+   "zone_id": "RZ_NWMED_PSSA",
+   "name": "PSSA Méditerranée nord-occidentale (approx.)",
+   "type": "PSSA",
+   "polygon": [
+    [
+     38.6,
+     0.0
+    ],
+    [
+     38.6,
+     1.3
+    ],
+    [
+     39.45,
+     2.25
+    ],
+    [
+     40.2,
+     3.4
+    ],
+    [
+     41.6,
+     4.4
+    ],
+    [
+     41.0,
+     8.2
+    ],
+    [
+     41.15,
+     9.52
+    ],
+    [
+     42.35,
+     11.5
+    ],
+    [
+     44.7,
+     11.5
+    ],
+    [
+     44.7,
+     0.0
+    ]
+   ]
+  },
+  {
+   "zone_id": "RZ_BONIF",
+   "name": "Bouches de Bonifacio (PSSA)",
+   "type": "STRAIT",
+   "polygon": [
+    [
+     41.2,
+     8.95
+    ],
+    [
+     41.45,
+     8.95
+    ],
+    [
+     41.45,
+     9.65
+    ],
+    [
+     41.2,
+     9.65
+    ]
+   ]
+  }
+ ],
+ "regulations": [
+  {
+   "reg_id": "MARPOL_VI_ECA",
+   "name": "Teneur en soufre max. 0,10 % en ECA",
+   "kind": "sulphur",
+   "sulphur_max_pct": 0.1,
+   "min_gt": 400,
+   "zones": [
+    "RZ_MED_ECA"
+   ],
+   "mandatory": true,
+   "source": "MARPOL Annexe VI, règle 14 ; Med SOx ECA en vigueur depuis le 1er mai 2025"
+  },
+  {
+   "reg_id": "EU_ETS_MARITIME",
+   "name": "EU ETS maritime (100 % intra-UE, émissions 2026+)",
+   "kind": "carbon",
+   "coverage_intra_eu": 1.0,
+   "coverage_extra_eu": 0.5,
+   "min_gt": 5000,
+   "zones": [],
+   "mandatory": true,
+   "source": "Directive 2003/87/CE modifiée ; couverture 100 % des émissions à partir de 2026"
+  },
+  {
+   "reg_id": "NWMED_PSSA_VSR",
+   "name": "Réduction volontaire de vitesse 10-13 nœuds (cétacés)",
+   "kind": "speed_advisory",
+   "speed_max_kn": 13.0,
+   "min_gt": 300,
+   "zones": [
+    "RZ_NWMED_PSSA"
+   ],
+   "mandatory": false,
+   "source": "IMO MEPC.380(80), PSSA en vigueur depuis le 1er janvier 2024"
+  },
+  {
+   "reg_id": "BONIF_STRAIT",
+   "name": "Détroit sensible : prudence et pilotage recommandé",
+   "kind": "risk",
+   "risk_weight": 3.0,
+   "min_gt": 0,
+   "zones": [
+    "RZ_BONIF"
+   ],
+   "mandatory": false,
+   "source": "PSSA des Bouches de Bonifacio (OMI, 2011) – mesure modélisée comme pénalité de risque"
+  },
+  {
+   "reg_id": "EU_BERTH_SULPHUR",
+   "name": "Carburant 0,10 % S à quai > 2 h (UE)",
+   "kind": "sulphur_berth",
+   "sulphur_max_pct": 0.1,
+   "min_gt": 0,
+   "zones": [],
+   "mandatory": true,
+   "source": "Directive (UE) 2016/802, art. 7"
+  }
+ ],
+ "land_check": {
+  "_note": "Îles principales grossièrement polygonisées, utilisées uniquement pour un test de vraisemblance des routes.",
+  "Corse": [
+   [
+    43.0,
+    9.45
+   ],
+   [
+    42.6,
+    9.55
+   ],
+   [
+    41.95,
+    9.42
+   ],
+   [
+    41.38,
+    9.2
+   ],
+   [
+    41.4,
+    8.9
+   ],
+   [
+    41.7,
+    8.7
+   ],
+   [
+    41.85,
+    8.8
+   ],
+   [
+    41.93,
+    8.78
+   ],
+   [
+    41.95,
+    8.62
+   ],
+   [
+    42.25,
+    8.55
+   ],
+   [
+    42.6,
+    8.7
+   ],
+   [
+    42.85,
+    9.3
+   ]
+  ],
+  "Sardaigne": [
+   [
+    41.25,
+    9.2
+   ],
+   [
+    40.9,
+    9.75
+   ],
+   [
+    40.0,
+    9.75
+   ],
+   [
+    39.1,
+    9.55
+   ],
+   [
+    39.05,
+    9.0
+   ],
+   [
+    38.85,
+    8.6
+   ],
+   [
+    39.1,
+    8.35
+   ],
+   [
+    39.9,
+    8.4
+   ],
+   [
+    40.6,
+    8.15
+   ],
+   [
+    40.95,
+    8.2
+   ],
+   [
+    41.15,
+    9.0
+   ]
+  ],
+  "Majorque": [
+   [
+    39.95,
+    3.15
+   ],
+   [
+    39.75,
+    3.48
+   ],
+   [
+    39.55,
+    3.45
+   ],
+   [
+    39.27,
+    3.05
+   ],
+   [
+    39.36,
+    2.8
+   ],
+   [
+    39.5,
+    2.74
+   ],
+   [
+    39.53,
+    2.6
+   ],
+   [
+    39.47,
+    2.45
+   ],
+   [
+    39.55,
+    2.33
+   ],
+   [
+    39.8,
+    2.65
+   ],
+   [
+    39.9,
+    2.95
+   ]
+  ],
+  "Minorque": [
+   [
+    40.08,
+    3.8
+   ],
+   [
+    40.08,
+    4.3
+   ],
+   [
+    39.82,
+    4.3
+   ],
+   [
+    39.82,
+    3.8
+   ]
+  ],
+  "Elbe": [
+   [
+    42.87,
+    10.1
+   ],
+   [
+    42.87,
+    10.45
+   ],
+   [
+    42.72,
+    10.45
+   ],
+   [
+    42.72,
+    10.1
+   ]
+  ]
+ }
+}

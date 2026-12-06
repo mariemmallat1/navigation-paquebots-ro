@@ -1,0 +1,127 @@
+
+=== Étape 1 – Données et graphe de connaissances
+      label  nœuds
+       Ship      3
+       Port     10
+   Waypoint     41
+WeatherZone      9
+   Forecast     27
+    RegZone      3
+ Regulation      5
+      Route      2
+        Leg     11
+    relation  nombre
+  SUBJECT_TO      15
+    CAN_CALL      23
+    SEA_LANE      74
+  LOCATED_IN      17
+HAS_FORECAST      27
+  APPLIES_TO       3
+     HAS_LEG      11
+DEPARTS_FROM      11
+  ARRIVES_AT      11
+- ✅ Intégrité du graphe (legs complets, prévisions par scénario, graphe de navigation connexe)
+102 routes candidates générées (3 scénarios × 2 croisières).
+- ✅ Aucune route candidate ne traverse une île (contrôle géométrique)
+
+=== Étape 2 – Requêtes sur le graphe et conformité
+            navire  ports compatibles                     incompatibles
+MS Aurora (fictif)                  8                      FRAJA, ITPFO
+MS Breeze (fictif)                 10                                 —
+ MS Titan (fictif)                  5 FRAJA, FRVLF, ITLIV, ITNAP, ITPFO
+- ✅ Q3 : le Titan (9,3 m, 362 m) est refusé à Naples (10 m, 350 m)
+- ✅ Q2 : la Breeze (160 m) accède aux 10 ports, Portofino refusé à l'Aurora (294 m > 200 m)
+- ✅ Q5 : l'Aurora (92 000 GT) est soumise à l'ECA, à l'EU ETS et à la PSSA
+
+=== Étape 3 – Modèle MILP mono-objectif (coût minimal)
+   météo  statut  colonnes  binaires  temps (s)  coût mer (k€)  carburant total (t)  retard (h)  violations
+   calme optimal       468        18       0.01          437.7                524.4         0.0           0
+libeccio optimal       419        18       0.01          470.4                559.2         0.0           0
+ mistral optimal       435        19       0.01          475.8                564.9         0.0           0
+- ✅ Les 3 scénarios sont résolus à l'optimum sans violation de contrainte
+
+Détail du plan à coût minimal, météo « mistral » :
+   étape                        route     nm  vitesse (nd)                mélange       départ      arrivée  attente (h)  carburant (t)
+MEDW7_L1                  plus courte 195.04         15.00             15 nd 100% sam 02 18:00 dim 03 07:00          0.0         65.822
+MEDW7_L2 plus courte + optimale météo 222.25         15.33 15 nd 33%, 15.5 nd 67% dim 03 17:00 lun 04 07:30          0.0         71.904
+MEDW7_L3 plus courte + optimale météo 212.51         15.18 15 nd 63%, 15.5 nd 37% lun 04 17:30 mar 05 07:30          0.0         66.280
+MEDW7_L4 plus courte + optimale météo 164.07         13.13 13 nd 74%, 13.5 nd 26% mar 05 18:30 mer 06 07:00          0.0         45.335
+MEDW7_L5 plus courte + optimale météo 608.99         16.24 16 nd 51%, 16.5 nd 49% mer 06 18:00 ven 08 07:30          0.0        213.377
+MEDW7_L6 plus courte + optimale météo 148.59         12.38 12 nd 23%, 12.5 nd 77% ven 08 19:30 sam 09 07:30          0.0         43.164
+- ✅ Propriété théorique : au plus deux vitesses adjacentes par étape (convexité)
+Formulation discrète : 435 binaires, coût 478477 €, retard 0.009 h ; mélange de vitesses : 19 binaires, coût 475757 €, retard 0.000 h.
+- ✅ Le mélange de vitesses (relaxation exacte) est au moins aussi bon que la grille discrète
+
+Vérification d'optimalité par énumération exhaustive (grille 1 nd, mode discret) :
+legs    météo   objectif       MILP  énumération  combinaisons  écart relatif
+ 1-3    calme   cost_eur 178419.089   178419.089         52728   7.177307e-15
+ 1-3    calme discomfort      0.000        0.000         52728   0.000000e+00
+ 1-3    calme       risk     13.815       13.815         52728   0.000000e+00
+ 1-3 libeccio   cost_eur 197623.219   197623.219         37752   6.355715e-11
+ 1-3 libeccio discomfort 167709.906   167709.906         37752   0.000000e+00
+ 1-3 libeccio       risk    336.610      336.610         37752   0.000000e+00
+ 1-3  mistral   cost_eur 194117.384   194117.384         51840   2.060595e-11
+ 1-3  mistral discomfort  48715.260    48715.260         51840   0.000000e+00
+ 1-3  mistral       risk     55.721       55.721         51840   1.275185e-16
+ 4-6    calme   cost_eur 271504.895   271504.895         52728   1.071945e-15
+ 4-6    calme discomfort      0.000        0.000         52728   0.000000e+00
+ 4-6    calme       risk      0.000        0.000         52728   0.000000e+00
+ 4-6 libeccio   cost_eur 284682.760   284682.760         46800   8.178600e-16
+ 4-6 libeccio discomfort  39201.131    39201.131         46800   0.000000e+00
+ 4-6 libeccio       risk     20.032       20.032         46800   0.000000e+00
+ 4-6  mistral   cost_eur 295816.201   295816.201         36608   1.967697e-16
+ 4-6  mistral discomfort 198878.478   198878.478         36608   0.000000e+00
+ 4-6  mistral       risk    343.297      343.297         36608   0.000000e+00
+- ✅ MILP = énumération exhaustive sur les 18 cas (écart relatif < 1e-6)
+
+=== Étape 4 – Multi-objectif (météo « mistral »)
+Retard minimal atteignable L* = 0.000001 h (imposé dans toutes les optimisations suivantes).
+objectif minimisé  cost_eur  co2_t  discomfort  risk
+         cost_eur  475757.3 1621.9    436912.5 821.5
+            co2_t  475757.3 1621.9    436912.5 821.5
+       discomfort  703445.5 2398.1    242544.5 928.0
+             risk  495748.8 1690.0    331281.4 498.4
+Front coût / Inconfort (pax·h) : 10 points non dominés.
+- ✅ Non-dominance mutuelle des points du front coût / discomfort
+Front coût / Risque (indice) : 4 points non dominés.
+- ✅ Non-dominance mutuelle des points du front coût / risk
+Front coût / CO₂ (t) : 1 points non dominés.
+- ✅ Non-dominance mutuelle des points du front coût / co2_t
+Coût minimal : 475758 € pour 436907 pax·h d'inconfort ; compromis (coude) : 503408 € (+5.8 %) pour 311962 pax·h (-29 %).
+- ✅ Coût et CO₂ ne sont pas en conflit à carburant fixé (front réduit à 1 point)
+ coût (k€)  inconfort (pax·h)       route L1                      vitesses (nd) coude
+     475.8             436907    plus courte 15.0, 15.3, 15.2, 13.1, 16.2, 12.4      
+     484.4             423029    plus courte 16.0, 15.5, 15.0, 13.0, 16.3, 13.5      
+     489.3             329639 optimale météo 16.7, 15.9, 15.2, 13.1, 16.2, 12.4      
+     490.8             325845 optimale météo 16.7, 15.9, 15.2, 13.1, 16.2, 13.1      
+     503.4             311962 optimale météo 16.7, 16.0, 15.1, 12.6, 16.5, 15.9     ◀
+     524.4             298078 optimale météo 16.7, 16.1, 15.0, 12.6, 17.3, 17.5      
+     549.6             284195 optimale météo 16.7, 16.5, 15.0, 12.3, 18.3, 18.5      
+     578.7             270311 optimale météo 16.7, 16.5, 16.1, 12.6, 19.0, 19.5      
+     613.1             256428 optimale météo 16.7, 16.5, 16.1, 12.6, 20.5, 20.5      
+     703.4             242545 optimale météo 19.5, 21.5, 21.5, 12.2, 20.5, 21.0      
+
+=== Étape 5 – Scénarios comparés (service du dashboard)
+   météo         stratégie  statut  coût total (k€)  carburant (t)  CO₂ (t)  inconfort (pax·h)  risque  retard (h)  alertes
+   calme        Économique optimal            493.2          524.4   1681.4                  0   221.6         0.0        5
+   calme         Équilibré optimal            493.2          524.4   1681.4                  0   221.2         0.0        5
+   calme Confort passagers optimal            493.2          524.4   1681.4                  0   221.2         0.0        5
+   calme          Sécurité optimal            497.1          528.6   1694.7                  0   100.1         0.0        3
+   calme       Bas carbone optimal            493.2          524.4   1681.4                  0   221.6         0.0        5
+libeccio        Économique optimal            525.9          559.2   1792.8             329414   587.8         0.0       10
+libeccio         Équilibré optimal            540.7          574.9   1843.2             264261   450.6         0.0        7
+libeccio Confort passagers optimal            602.0          640.1   2052.2             223466   539.6         0.0        7
+libeccio          Sécurité optimal            540.4          574.6   1842.1             265649   449.3         0.0        7
+libeccio       Bas carbone optimal            525.9          559.2   1792.8             329414   587.8         0.0       10
+ mistral        Économique optimal            531.3          564.9   1811.1             436918   821.5         0.0       11
+ mistral         Équilibré optimal            550.4          585.3   1876.4             332424   498.4         0.0        7
+ mistral Confort passagers optimal            612.0          650.8   2086.4             281336   639.0         0.0       11
+ mistral          Sécurité optimal            551.3          586.2   1879.3             331282   498.4         0.0        7
+ mistral       Bas carbone optimal            531.3          564.9   1811.1             436918   821.5         0.0       11
+- ✅ Le service refuse un plan infaisable (Titan à Naples) avec une alerte bloquante
+- ✅ Sécurité : la Breeze (limite Hs 4 m) ne peut pas traverser le golfe du Lion par mistral (Hs 4,5 m)
+- ✅ Le scénario est enregistré dans le graphe (Scenario-[:SELECTS]->Leg)
+Figures écrites dans results/figures/.
+
+=== Synthèse
+16 / 16 vérifications réussies.

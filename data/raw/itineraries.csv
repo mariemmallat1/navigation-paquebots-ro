@@ -1,0 +1,12 @@
+itinerary_id,name,leg_order,from_port,to_port,window_open_h,window_close_h,stay_h
+MEDW7,Méditerranée occidentale 7 jours (départ samedi 18:00 = t0),1,ESBCN,FRMRS,13,14,10
+MEDW7,Méditerranée occidentale 7 jours (départ samedi 18:00 = t0),2,FRMRS,ITGOA,37,38,10
+MEDW7,Méditerranée occidentale 7 jours (départ samedi 18:00 = t0),3,ITGOA,ITCVV,61,62,11
+MEDW7,Méditerranée occidentale 7 jours (départ samedi 18:00 = t0),4,ITCVV,ITNAP,85,86,11
+MEDW7,Méditerranée occidentale 7 jours (départ samedi 18:00 = t0),5,ITNAP,ESPMI,133,134,12
+MEDW7,Méditerranée occidentale 7 jours (départ samedi 18:00 = t0),6,ESPMI,ESBCN,157,158,0
+RIVIERA5,Riviera 5 jours (départ samedi 18:00 = t0),1,ESBCN,FRVLF,21,22,9
+RIVIERA5,Riviera 5 jours (départ samedi 18:00 = t0),2,FRVLF,ITPFO,37,38,9
+RIVIERA5,Riviera 5 jours (départ samedi 18:00 = t0),3,ITPFO,ITLIV,61,62,10
+RIVIERA5,Riviera 5 jours (départ samedi 18:00 = t0),4,ITLIV,FRAJA,85,86,9
+RIVIERA5,Riviera 5 jours (départ samedi 18:00 = t0),5,FRAJA,ESBCN,117,118,0

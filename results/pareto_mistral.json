@@ -1,0 +1,478 @@
+{
+ "discomfort": {
+  "points": [
+   {
+    "cost_eur": 651779.7366610134,
+    "discomfort": 445644.0325986452,
+    "co2_t": 1368.323962192566,
+    "speeds": [
+     15.002,
+     15.329,
+     15.179,
+     13.126,
+     16.24,
+     12.383
+    ],
+    "routes": [
+     "plus courte",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo"
+    ],
+    "is_knee": false
+   },
+   {
+    "cost_eur": 662478.2034967991,
+    "discomfort": 431124.92084477853,
+    "co2_t": 1390.7839555104338,
+    "speeds": [
+     16.0,
+     15.5,
+     15.006,
+     12.97,
+     16.305,
+     13.5
+    ],
+    "routes": [
+     "plus courte",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo"
+    ],
+    "is_knee": false
+   },
+   {
+    "cost_eur": 668563.5511851753,
+    "discomfort": 336230.73541950766,
+    "co2_t": 1403.5593251513114,
+    "speeds": [
+     16.724,
+     15.875,
+     15.179,
+     13.126,
+     16.24,
+     12.383
+    ],
+    "routes": [
+     "optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo"
+    ],
+    "is_knee": false
+   },
+   {
+    "cost_eur": 672784.6386985702,
+    "discomfort": 329450.0216343246,
+    "co2_t": 1412.4209310991719,
+    "speeds": [
+     16.724,
+     15.875,
+     15.179,
+     12.915,
+     16.328,
+     13.5
+    ],
+    "routes": [
+     "optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo"
+    ],
+    "is_knee": false
+   },
+   {
+    "cost_eur": 691162.0235192749,
+    "discomfort": 314925.33817886125,
+    "co2_t": 1451.0017807300994,
+    "speeds": [
+     16.724,
+     16.0,
+     15.062,
+     12.621,
+     16.5,
+     16.782
+    ],
+    "routes": [
+     "optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo"
+    ],
+    "is_knee": true
+   },
+   {
+    "cost_eur": 719234.4956644244,
+    "discomfort": 300400.403375751,
+    "co2_t": 1509.9361632424686,
+    "speeds": [
+     16.724,
+     16.067,
+     15.0,
+     12.621,
+     17.5,
+     17.921
+    ],
+    "routes": [
+     "optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo"
+    ],
+    "is_knee": false
+   },
+   {
+    "cost_eur": 752928.8336740576,
+    "discomfort": 285875.47157837544,
+    "co2_t": 1580.6728975953743,
+    "speeds": [
+     16.724,
+     16.463,
+     15.0,
+     12.306,
+     18.611,
+     19.0
+    ],
+    "routes": [
+     "optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo"
+    ],
+    "is_knee": false
+   },
+   {
+    "cost_eur": 791342.7411678724,
+    "discomfort": 271350.50430270337,
+    "co2_t": 1661.3177338010953,
+    "speeds": [
+     16.724,
+     16.463,
+     16.148,
+     12.621,
+     19.5,
+     19.607
+    ],
+    "routes": [
+     "optimale météo",
+     "plus courte + optimale météo",
+     "alternative 2",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo"
+    ],
+    "is_knee": false
+   },
+   {
+    "cost_eur": 838202.7152635787,
+    "discomfort": 256825.5553768007,
+    "co2_t": 1759.6939517414608,
+    "speeds": [
+     16.724,
+     16.463,
+     16.148,
+     12.621,
+     20.966,
+     21.0
+    ],
+    "routes": [
+     "optimale météo",
+     "plus courte + optimale météo",
+     "alternative 2",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo"
+    ],
+    "is_knee": false
+   },
+   {
+    "cost_eur": 954802.538532928,
+    "discomfort": 242300.76298663486,
+    "co2_t": 2004.4796104429802,
+    "speeds": [
+     20.0,
+     21.5,
+     21.499,
+     12.153,
+     21.0,
+     21.5
+    ],
+    "routes": [
+     "optimale météo",
+     "plus courte + optimale météo",
+     "alternative 2",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo"
+    ],
+    "is_knee": false
+   }
+  ],
+  "secondary": "discomfort",
+  "label": "Inconfort (pax·h)",
+  "payoff": {
+   "table": {
+    "cost_eur": {
+     "cost_eur": 651779.1291950344,
+     "co2_t": 1368.3226868993827,
+     "discomfort": 445650.14178416866,
+     "risk": 821.4601164219889
+    },
+    "co2_t": {
+     "cost_eur": 651779.1291950344,
+     "co2_t": 1368.3226868993827,
+     "discomfort": 445650.14178416866,
+     "risk": 821.4601164219889
+    },
+    "discomfort": {
+     "cost_eur": 954806.4787413719,
+     "co2_t": 2004.48788238107,
+     "discomfort": 242300.56794821948,
+     "risk": 945.0202123812825
+    },
+    "risk": {
+     "cost_eur": 676271.6287396988,
+     "co2_t": 1419.741398061901,
+     "discomfort": 337907.0439929788,
+     "risk": 498.3854041116142
+    }
+   },
+   "ideal": {
+    "cost_eur": 651779.1291950344,
+    "co2_t": 1368.3226868993827,
+    "discomfort": 242300.56794821948,
+    "risk": 498.3854041116142
+   },
+   "nadir": {
+    "cost_eur": 954806.4787413719,
+    "co2_t": 2004.48788238107,
+    "discomfort": 445650.14178416866,
+    "risk": 945.0202123812825
+   },
+   "base_eps": {
+    "lateness_h": 1e-06
+   }
+  }
+ },
+ "risk": {
+  "points": [
+   {
+    "cost_eur": 651779.1291950344,
+    "risk": 821.4601164219889,
+    "co2_t": 1368.3226868993827,
+    "speeds": [
+     15.001,
+     15.329,
+     15.179,
+     13.126,
+     16.24,
+     12.383
+    ],
+    "routes": [
+     "plus courte",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo"
+    ],
+    "is_knee": false
+   },
+   {
+    "cost_eur": 657334.3456673371,
+    "risk": 743.6011851150685,
+    "co2_t": 1379.9851172982767,
+    "speeds": [
+     15.001,
+     15.329,
+     15.179,
+     13.126,
+     16.407,
+     12.383
+    ],
+    "routes": [
+     "plus courte",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "alternative 2",
+     "plus courte + optimale météo"
+    ],
+    "is_knee": false
+   },
+   {
+    "cost_eur": 668563.5511281564,
+    "risk": 576.2438369971039,
+    "co2_t": 1403.559325031608,
+    "speeds": [
+     16.724,
+     15.875,
+     15.179,
+     13.126,
+     16.24,
+     12.383
+    ],
+    "routes": [
+     "optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo"
+    ],
+    "is_knee": true
+   },
+   {
+    "cost_eur": 674118.7676562328,
+    "risk": 498.38490572738294,
+    "co2_t": 1415.2217555475918,
+    "speeds": [
+     16.724,
+     15.875,
+     15.179,
+     13.126,
+     16.407,
+     12.383
+    ],
+    "routes": [
+     "optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "alternative 2",
+     "plus courte + optimale météo"
+    ],
+    "is_knee": false
+   }
+  ],
+  "secondary": "risk",
+  "label": "Risque (indice)",
+  "payoff": {
+   "table": {
+    "cost_eur": {
+     "cost_eur": 651779.1291950344,
+     "co2_t": 1368.3226868993827,
+     "discomfort": 445650.14178416866,
+     "risk": 821.4601164219889
+    },
+    "co2_t": {
+     "cost_eur": 651779.1291950344,
+     "co2_t": 1368.3226868993827,
+     "discomfort": 445650.14178416866,
+     "risk": 821.4601164219889
+    },
+    "discomfort": {
+     "cost_eur": 954806.4787413719,
+     "co2_t": 2004.48788238107,
+     "discomfort": 242300.56794821948,
+     "risk": 945.0202123812825
+    },
+    "risk": {
+     "cost_eur": 676271.6287396988,
+     "co2_t": 1419.741398061901,
+     "discomfort": 337907.0439929788,
+     "risk": 498.3854041116142
+    }
+   },
+   "ideal": {
+    "cost_eur": 651779.1291950344,
+    "co2_t": 1368.3226868993827,
+    "discomfort": 242300.56794821948,
+    "risk": 498.3854041116142
+   },
+   "nadir": {
+    "cost_eur": 954806.4787413719,
+    "co2_t": 2004.48788238107,
+    "discomfort": 445650.14178416866,
+    "risk": 945.0202123812825
+   },
+   "base_eps": {
+    "lateness_h": 1e-06
+   }
+  }
+ },
+ "co2_t": {
+  "points": [
+   {
+    "cost_eur": 651778.4774206497,
+    "co2_t": 1368.3213185866566,
+    "speeds": [
+     15.0,
+     15.33,
+     15.179,
+     13.126,
+     16.24,
+     12.383
+    ],
+    "routes": [
+     "plus courte",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo",
+     "plus courte + optimale météo"
+    ],
+    "is_knee": true
+   }
+  ],
+  "secondary": "co2_t",
+  "label": "CO₂ (t)",
+  "payoff": {
+   "table": {
+    "cost_eur": {
+     "cost_eur": 651779.1291950344,
+     "co2_t": 1368.3226868993827,
+     "discomfort": 445650.14178416866,
+     "risk": 821.4601164219889
+    },
+    "co2_t": {
+     "cost_eur": 651779.1291950344,
+     "co2_t": 1368.3226868993827,
+     "discomfort": 445650.14178416866,
+     "risk": 821.4601164219889
+    },
+    "discomfort": {
+     "cost_eur": 954806.4787413719,
+     "co2_t": 2004.48788238107,
+     "discomfort": 242300.56794821948,
+     "risk": 945.0202123812825
+    },
+    "risk": {
+     "cost_eur": 676271.6287396988,
+     "co2_t": 1419.741398061901,
+     "discomfort": 337907.0439929788,
+     "risk": 498.3854041116142
+    }
+   },
+   "ideal": {
+    "cost_eur": 651779.1291950344,
+    "co2_t": 1368.3226868993827,
+    "discomfort": 242300.56794821948,
+    "risk": 498.3854041116142
+   },
+   "nadir": {
+    "cost_eur": 954806.4787413719,
+    "co2_t": 2004.48788238107,
+    "discomfort": 445650.14178416866,
+    "risk": 945.0202123812825
+   },
+   "base_eps": {
+    "lateness_h": 1e-06
+   }
+  }
+ }
+}

@@ -1,0 +1,6 @@
+reg_id,name,kind,sulphur_max_pct,speed_max_kn,coverage_intra_eu,coverage_extra_eu,risk_weight,min_gt,mandatory,source
+MARPOL_VI_ECA,"Teneur en soufre max. 0,10 % en ECA",sulphur,0.1,,,,,400,true,"MARPOL Annexe VI, règle 14 ; Med SOx ECA en vigueur depuis le 1er mai 2025"
+EU_ETS_MARITIME,"EU ETS maritime (100 % intra-UE, émissions 2026+)",carbon,,,1.0,0.5,,5000,true,Directive 2003/87/CE modifiée ; couverture 100 % des émissions à partir de 2026
+NWMED_PSSA_VSR,Réduction volontaire de vitesse 10-13 nœuds (cétacés),speed_advisory,,13.0,,,,300,false,"IMO MEPC.380(80), PSSA en vigueur depuis le 1er janvier 2024"
+BONIF_STRAIT,Détroit sensible : prudence et pilotage recommandé,risk,,,,,3.0,0,false,"PSSA des Bouches de Bonifacio (OMI, 2011) – mesure modélisée comme pénalité de risque"
+EU_BERTH_SULPHUR,"Carburant 0,10 % S à quai > 2 h (UE)",sulphur_berth,0.1,,,,,0,true,"Directive (UE) 2016/802, art. 7"

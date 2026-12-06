@@ -1,0 +1,54 @@
+fichier,entite,champ,valeur,statut,source_ou_justification
+ships.csv,AURORA,name,MSC Musica,réel,Navire réel MSC Cruises (IMO 9320087)
+ships.csv,AURORA,length_m,293.83,réel,Wikipedia « MSC Musica »
+ships.csv,AURORA,beam_m,32.3,réel,naviecapitani.it fiche MSC Musica (32.30 m)
+ships.csv,AURORA,draft_m,7.70,réel,naviecapitani.it (pescaggio max 7.70 m) ; kreuzfahrten.de
+ships.csv,AURORA,gt,92409,réel,Wikipedia ; MSC Cruises
+ships.csv,AURORA,pax,2550,réel,Wikipedia (occupation double ; 3 223 au maximum)
+ships.csv,AURORA,crew,987,réel,Wikipedia
+ships.csv,AURORA,v_ref_kn,22.0,réel,Vitesse de service 22 nœuds (vitesse max 23 nœuds)
+ships.csv,AURORA,p_prop_max_mw,35.0,réel,2 moteurs de propulsion Converteam de 17.5 MW
+ships.csv,AURORA,p_prop_ref_mw,30.6,dérivé,"35 MW × (22/23)³ : loi cubique, pour que 23 nœuds = 35 MW"
+ships.csv,AURORA,p_hotel_mw,9.0,estimé,"Charge hôtelière typique d'un paquebot de 90 000 GT (puissance installée réelle : 5 × 11.2 = 56 MW)"
+ships.csv,AURORA,sfoc_t_per_mwh,0.200,estimé,Consommation spécifique typique d'un moteur diesel semi-rapide (Wärtsilä 38)
+ships.csv,AURORA,fuel_type,MGO,estimé,Carburant à 0.10 % de soufre imposé par la zone ECA ; équipement réel du navire non vérifié
+ships.csv,AURORA,hs_limit_m,5.0,estimé,Seuil opérationnel prudent de houle
+ships.csv,AURORA,c_added_resistance,0.025,estimé,Coefficient de résistance ajoutée par la houle
+ships.csv,TITAN,name,Oasis of the Seas,réel,Navire réel Royal Caribbean
+ships.csv,TITAN,length_m,361.8,réel,Wikipedia « Oasis of the Seas »
+ships.csv,TITAN,beam_m,47.0,réel,Largeur à la flottaison (Wikipedia)
+ships.csv,TITAN,draft_m,9.3,réel,Wikipedia (9.322 m)
+ships.csv,TITAN,gt,226838,réel,Wikipedia (après rénovation de 2019)
+ships.csv,TITAN,pax,5400,réel,Wikipedia (occupation double)
+ships.csv,TITAN,crew,2150,réel,CruiseMapper
+ships.csv,TITAN,v_ref_kn,22.0,réel,Vitesse de croisière 22 nœuds (ship-technology.com)
+ships.csv,TITAN,p_prop_max_mw,60.0,réel,3 nacelles ABB Azipod de 20 MW
+ships.csv,TITAN,p_prop_ref_mw,55.3,dérivé,"60 MW × (22/22.6)³ (vitesse de la classe Oasis : 22.6 nœuds)"
+ships.csv,TITAN,p_hotel_mw,18.0,estimé,"Charge hôtelière d'un paquebot de 225 000 GT (puissance installée réelle : environ 97 MW)"
+ships.csv,TITAN,sfoc_t_per_mwh,0.195,estimé,Moteur Wärtsilä 46 (gros diesel semi-rapide)
+ships.csv,TITAN,fuel_type,HFO + scrubber,estimé,Configuration plausible ; non vérifiée pour ce navire
+ships.csv,TITAN,hs_limit_m,5.5,estimé,Seuil opérationnel prudent de houle
+ships.csv,BREEZE,*,toutes,estimé,"Navire d'expédition générique (aucun navire réel documenté compatible MGO trouvé) ; ordres de grandeur réalistes"
+ports.csv,*,lat/lon,positions,estimé,Coordonnées approximatives des terminaux de croisière
+ports.csv,ESBCN,max_draft_m / max_length_m,12.0 / sans limite,réel,MedCruise : quai Adossat jusqu'à 12 m ; longueur sans limite
+ports.csv,FRMRS,max_length_m,sans limite,réel,MedCruise : MPCT accueille 6 mégapaquebots sans restriction de taille
+ports.csv,FRMRS,max_draft_m,11.5,estimé,Tirant d'eau maximal non publié
+ports.csv,ITGOA,max_draft_m / max_length_m,10.5 / sans limite,réel,MedCruise / Ports of Genoa
+ports.csv,ITCVV,max_draft_m / max_length_m,14.6 / 363,réel,Maximums enregistrés pour le port (seabaycargo.com)
+ports.csv,ITNAP,max_draft_m / max_length_m,11.6 / 388,réel,MedCruise : 290 à 388 m selon le quai ; 38 pieds de tirant d'eau
+ports.csv,ESPMI,max_draft_m / max_length_m,12.0 / sans limite,réel,MedCruise : 7 à 12 m selon le quai (12 m retenu) ; longueur sans limite
+ports.csv,FRVLF;ITPFO;FRAJA;ITLIV,limites,voir fichier,estimé,Limites non trouvées ; valeurs prudentes
+ports.csv,*,shore_power,voir fichier,estimé,Non vérifié port par port
+economics.json,MGO,price_eur_t,1245,dérivé,"Lots de LSMGO fixés à Gibraltar : 1 299 $/t (13 nov. 2026) et 1 444 $/t (3 nov. 2026) ; moyenne ÷ 1.10 $/€ (engine.online)"
+economics.json,HFO,price_eur_t,600,estimé,Prix de novembre non trouvé ; environ 660 $/t déduit de l'écart habituel avec le VLSFO (785 $/t à Gibraltar) ; HSFO à 766 $/t en Méditerranée en juillet
+economics.json,*,eua_price_eur_t,88,réel,EUA déc. 2026 : 86.69 €/t (Platts 6 nov.) à 90.5 €/t (ICE 2 nov.)
+economics.json,*,eur_usd,1.10,réel,Taux EUR/USD autour de 1.10 mi-novembre 2026 (Trading Economics)
+economics.json,*,co2_factor,3.206 / 3.114,réel,Facteurs de conversion carburant → CO₂ de l'OMI (MGO / HFO)
+economics.json,MGO,sulphur_pct,0.1,réel,Plafond de la zone ECA Méditerranée (depuis le 1er mai 2025)
+economics.json,*,lateness_penalty_eur_h,25000,estimé,Coût d'un retard (excursions perdues et indemnisations)
+economics.json,*,max_lateness_h / buffer / seuils de houle,voir fichier,estimé,Paramètres de modélisation
+zones.json,règles,ECA / EU ETS / PSSA / Bonifacio,voir fichier,réel,MARPOL VI ; règlement UE ETS maritime ; OMI MEPC.380(80)
+zones.json,polygones,formes des zones,voir fichier,estimé,Contours simplifiés
+zones.json,météo,hs_m (3 scénarios),voir fichier,estimé,"Calibrées sur des tempêtes réelles du golfe du Lion (Hs 6 m en 2012 ; 8 m en 2003) ; à remplacer par Copernicus MEDSEA_MULTIYEAR_WAV_006_012"
+waypoints.csv / sea_lanes.csv,*,réseau,voir fichier,estimé,Construit à la main ; contrôle automatique « aucune route sur une île »
+itineraries.csv,MEDW7,escales,BCN-MRS-GOA-CVV-NAP-PMI,estimé,"Inspiré des vraies croisières de 7 nuits au départ de Barcelone, Marseille et Gênes ; horaires fixés à la main"

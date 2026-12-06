@@ -1,0 +1,19 @@
+# Cœur (testé)
+numpy>=1.26
+scipy>=1.11        # scipy.optimize.milp -> solveur HiGHS
+networkx>=3.2
+pandas>=2.1
+matplotlib>=3.8
+tabulate>=0.9      # export markdown du rapport
+pytest>=8
+
+# Graphe de connaissances
+neo4j>=5.14        # driver officiel (back-end Neo4jRepository)
+
+# Dashboard
+streamlit>=1.32
+plotly>=5.18
+
+# Solveurs optionnels
+ortools>=9.8       # back-end CP-SAT (solve(..., backend="cpsat"), mode speed_mixing=False)
+# gurobipy         # licence académique gratuite ; voir README pour l'adaptation

@@ -1,0 +1,636 @@
+{
+ "ship_id": "AURORA",
+ "route_id": "MEDW7",
+ "weather": "mistral",
+ "weights": {
+  "cost_eur": 0.5,
+  "discomfort": 0.3,
+  "risk": 0.2
+ },
+ "blocking": [],
+ "compliance": [],
+ "n_columns": 447,
+ "n_binaries": 19,
+ "infeasible_log": [],
+ "status": "optimal",
+ "kpis": {
+  "cost_eur": 675797.1671809572,
+  "fuel_t": 442.52817522889836,
+  "co2_t": 1418.7453297838483,
+  "discomfort": 338408.9754472828,
+  "risk": 498.38490572738294,
+  "lateness_h": 0.0,
+  "sea_time_h": 102.92999999960901,
+  "fuel_total_t": 500.1281752288984,
+  "co2_total_t": 1603.4109297838481,
+  "cost_total_eur": 763759.7399809571
+ },
+ "legs": [
+  {
+   "leg_id": "MEDW7_L1",
+   "from_port": "ESBCN",
+   "to_port": "FRMRS",
+   "option_id": "MEDW7_L1_mistral_R3",
+   "route_label": "optimale météo",
+   "path": [
+    "ESBCN",
+    "W_BCN_OFF",
+    "W_COSTA_BRAVA",
+    "W_CREUS",
+    "W_LION_W",
+    "W_LION_N",
+    "W_MRS_OFF",
+    "FRMRS"
+   ],
+   "points": [
+    [
+     41.345,
+     2.165
+    ],
+    [
+     41.25,
+     2.45
+    ],
+    [
+     41.85,
+     3.4
+    ],
+    [
+     42.4,
+     3.45
+    ],
+    [
+     42.95,
+     3.4
+    ],
+    [
+     43.2,
+     4.3
+    ],
+    [
+     43.22,
+     5.1
+    ],
+    [
+     43.33,
+     5.34
+    ]
+   ],
+   "distance_nm": 225.77,
+   "weather_nm": {
+    "WZ_BALEAR": 28.028,
+    "WZ_OPEN": 17.953,
+    "WZ_LION_OFF": 0.997,
+    "WZ_LION_COAST": 178.788
+   },
+   "reg_nm": {
+    "RZ_MED_ECA": 225.767,
+    "RZ_NWMED_PSSA": 225.767
+   },
+   "speed_kn": 16.724,
+   "speed_mix": {
+    "16.5": 0.5452,
+    "17": 0.4548
+   },
+   "max_speed_used_kn": 17.0,
+   "departure_h": 0.0,
+   "arrival_h": 13.5,
+   "berth_h": 13.5,
+   "wait_h": 0.0,
+   "lateness_h": 0.0,
+   "window": [
+    13.0,
+    14.0
+   ],
+   "stay_h": 10.0,
+   "sea_time_h": 13.5,
+   "fuel_t": 64.749,
+   "discomfort": 17799.24,
+   "risk": 75.728,
+   "ets_coverage": 1.0
+  },
+  {
+   "leg_id": "MEDW7_L2",
+   "from_port": "FRMRS",
+   "to_port": "ITGOA",
+   "option_id": "MEDW7_L2_mistral_R1",
+   "route_label": "plus courte + optimale météo",
+   "path": [
+    "FRMRS",
+    "W_MRS_OFF",
+    "W_PROV_S",
+    "W_HYERES_S",
+    "W_AZUR",
+    "W_SANREMO",
+    "W_GOA_OFF",
+    "ITGOA"
+   ],
+   "points": [
+    [
+     43.33,
+     5.34
+    ],
+    [
+     43.22,
+     5.1
+    ],
+    [
+     42.85,
+     5.9
+    ],
+    [
+     42.85,
+     6.45
+    ],
+    [
+     43.25,
+     7.25
+    ],
+    [
+     43.7,
+     8.0
+    ],
+    [
+     44.25,
+     8.85
+    ],
+    [
+     44.405,
+     8.92
+    ]
+   ],
+   "distance_nm": 222.25,
+   "weather_nm": {
+    "WZ_LION_COAST": 33.17,
+    "WZ_LIGURE": 189.081
+   },
+   "reg_nm": {
+    "RZ_MED_ECA": 222.251,
+    "RZ_NWMED_PSSA": 222.251
+   },
+   "speed_kn": 15.875,
+   "speed_mix": {
+    "15.5": 0.2441,
+    "16": 0.7559
+   },
+   "max_speed_used_kn": 16.0,
+   "departure_h": 23.5,
+   "arrival_h": 37.5,
+   "berth_h": 37.5,
+   "wait_h": 0.0,
+   "lateness_h": 0.0,
+   "window": [
+    37.0,
+    38.0
+   ],
+   "stay_h": 10.0,
+   "sea_time_h": 14.0,
+   "fuel_t": 62.173,
+   "discomfort": 31704.09,
+   "risk": 49.202,
+   "ets_coverage": 1.0
+  },
+  {
+   "leg_id": "MEDW7_L3",
+   "from_port": "ITGOA",
+   "to_port": "ITCVV",
+   "option_id": "MEDW7_L3_mistral_R1",
+   "route_label": "plus courte + optimale météo",
+   "path": [
+    "ITGOA",
+    "W_GOA_OFF",
+    "W_LIGURE_E",
+    "W_CAPRAIA_E",
+    "W_PIANOSA_E",
+    "W_GIGLIO_S",
+    "W_CVV_OFF",
+    "ITCVV"
+   ],
+   "points": [
+    [
+     44.405,
+     8.92
+    ],
+    [
+     44.25,
+     8.85
+    ],
+    [
+     43.9,
+     9.4
+    ],
+    [
+     43.0,
+     9.95
+    ],
+    [
+     42.55,
+     10.15
+    ],
+    [
+     42.15,
+     11.0
+    ],
+    [
+     42.0,
+     11.65
+    ],
+    [
+     42.095,
+     11.79
+    ]
+   ],
+   "distance_nm": 212.51,
+   "weather_nm": {
+    "WZ_LIGURE": 107.448,
+    "WZ_TYRRH_N": 105.064
+   },
+   "reg_nm": {
+    "RZ_MED_ECA": 212.512,
+    "RZ_NWMED_PSSA": 179.592
+   },
+   "speed_kn": 15.179,
+   "speed_mix": {
+    "15": 0.6339,
+    "15.5": 0.3661
+   },
+   "max_speed_used_kn": 15.5,
+   "departure_h": 47.5,
+   "arrival_h": 61.5,
+   "berth_h": 61.5,
+   "wait_h": 0.0,
+   "lateness_h": 0.0,
+   "window": [
+    61.0,
+    62.0
+   ],
+   "stay_h": 11.0,
+   "sea_time_h": 14.0,
+   "fuel_t": 56.091,
+   "discomfort": 18050.41,
+   "risk": 30.159,
+   "ets_coverage": 1.0
+  },
+  {
+   "leg_id": "MEDW7_L4",
+   "from_port": "ITCVV",
+   "to_port": "ITNAP",
+   "option_id": "MEDW7_L4_mistral_R1",
+   "route_label": "plus courte + optimale météo",
+   "path": [
+    "ITCVV",
+    "W_CVV_OFF",
+    "W_ANZIO",
+    "W_PONZA_N",
+    "W_ISCHIA_S",
+    "W_NAP_OFF",
+    "ITNAP"
+   ],
+   "points": [
+    [
+     42.095,
+     11.79
+    ],
+    [
+     42.0,
+     11.65
+    ],
+    [
+     41.35,
+     12.3
+    ],
+    [
+     41.05,
+     13.1
+    ],
+    [
+     40.62,
+     13.95
+    ],
+    [
+     40.7,
+     14.15
+    ],
+    [
+     40.84,
+     14.26
+    ]
+   ],
+   "distance_nm": 164.07,
+   "weather_nm": {
+    "WZ_TYRRH_N": 82.773,
+    "WZ_OPEN": 19.714,
+    "WZ_TYRRH_S": 61.586
+   },
+   "reg_nm": {
+    "RZ_MED_ECA": 164.073
+   },
+   "speed_kn": 13.0,
+   "speed_mix": {
+    "13": 1.0
+   },
+   "max_speed_used_kn": 13.0,
+   "departure_h": 72.5,
+   "arrival_h": 85.121,
+   "berth_h": 85.121,
+   "wait_h": 0.0,
+   "lateness_h": 0.0,
+   "window": [
+    85.0,
+    86.0
+   ],
+   "stay_h": 11.0,
+   "sea_time_h": 12.621,
+   "fuel_t": 39.388,
+   "discomfort": 0.0,
+   "risk": 0.0,
+   "ets_coverage": 1.0
+  },
+  {
+   "leg_id": "MEDW7_L5",
+   "from_port": "ITNAP",
+   "to_port": "ESPMI",
+   "option_id": "MEDW7_L5_mistral_R2",
+   "route_label": "alternative 2",
+   "path": [
+    "ITNAP",
+    "W_NAP_OFF",
+    "W_ISCHIA_S",
+    "W_TYRRH_C",
+    "W_TYRRH_SW",
+    "W_SARD_SE",
+    "W_SARD_S",
+    "W_SARD_SW",
+    "W_MALL_SE",
+    "W_CABRERA_W",
+    "W_PMI_OFF",
+    "ESPMI"
+   ],
+   "points": [
+    [
+     40.84,
+     14.26
+    ],
+    [
+     40.7,
+     14.15
+    ],
+    [
+     40.62,
+     13.95
+    ],
+    [
+     40.5,
+     12.0
+    ],
+    [
+     39.6,
+     11.0
+    ],
+    [
+     39.0,
+     9.95
+    ],
+    [
+     38.65,
+     8.8
+    ],
+    [
+     38.85,
+     8.2
+    ],
+    [
+     39.0,
+     3.2
+    ],
+    [
+     39.05,
+     2.75
+    ],
+    [
+     39.42,
+     2.62
+    ],
+    [
+     39.555,
+     2.635
+    ]
+   ],
+   "distance_nm": 615.25,
+   "weather_nm": {
+    "WZ_TYRRH_S": 248.863,
+    "WZ_SARD_W": 286.067,
+    "WZ_BALEAR": 80.325
+   },
+   "reg_nm": {
+    "RZ_MED_ECA": 615.254
+   },
+   "speed_kn": 16.46,
+   "speed_mix": {
+    "16": 0.0784,
+    "16.5": 0.9216
+   },
+   "max_speed_used_kn": 16.5,
+   "departure_h": 96.121,
+   "arrival_h": 133.5,
+   "berth_h": 133.5,
+   "wait_h": 0.0,
+   "lateness_h": 0.0,
+   "window": [
+    133.0,
+    134.0
+   ],
+   "stay_h": 12.0,
+   "sea_time_h": 37.379,
+   "fuel_t": 181.746,
+   "discomfort": 205274.29,
+   "risk": 306.148,
+   "ets_coverage": 1.0
+  },
+  {
+   "leg_id": "MEDW7_L6",
+   "from_port": "ESPMI",
+   "to_port": "ESBCN",
+   "option_id": "MEDW7_L6_mistral_R1",
+   "route_label": "plus courte + optimale météo",
+   "path": [
+    "ESPMI",
+    "W_PMI_OFF",
+    "W_FIGUERA_S",
+    "W_DRAGONERA_W",
+    "W_BCN_OFF",
+    "ESBCN"
+   ],
+   "points": [
+    [
+     39.555,
+     2.635
+    ],
+    [
+     39.42,
+     2.62
+    ],
+    [
+     39.38,
+     2.45
+    ],
+    [
+     39.55,
+     2.2
+    ],
+    [
+     41.25,
+     2.45
+    ],
+    [
+     41.345,
+     2.165
+    ]
+   ],
+   "distance_nm": 148.59,
+   "weather_nm": {
+    "WZ_BALEAR": 148.593
+   },
+   "reg_nm": {
+    "RZ_MED_ECA": 148.593,
+    "RZ_NWMED_PSSA": 122.562
+   },
+   "speed_kn": 13.0,
+   "speed_mix": {
+    "13": 1.0
+   },
+   "max_speed_used_kn": 13.0,
+   "departure_h": 145.5,
+   "arrival_h": 156.93,
+   "berth_h": 157.0,
+   "wait_h": 0.07,
+   "lateness_h": 0.0,
+   "window": [
+    157.0,
+    158.0
+   ],
+   "stay_h": 0.0,
+   "sea_time_h": 11.43,
+   "fuel_t": 38.381,
+   "discomfort": 65580.95,
+   "risk": 37.148,
+   "ets_coverage": 1.0
+  }
+ ],
+ "solve_time_s": 0.009064363999982561,
+ "solver": "HiGHS",
+ "alerts": [
+  {
+   "level": "attention",
+   "category": "météo",
+   "leg_id": "MEDW7_L1",
+   "message": "Mer des Baléares : Hs 3.0 m sur 28 nm"
+  },
+  {
+   "level": "attention",
+   "category": "vitesse",
+   "leg_id": "MEDW7_L1",
+   "message": "16.724 nd sur 226 nm de PSSA cétacés (recommandé 10-13 nd si cétacés signalés)"
+  },
+  {
+   "level": "attention",
+   "category": "vitesse",
+   "leg_id": "MEDW7_L2",
+   "message": "15.875 nd sur 222 nm de PSSA cétacés (recommandé 10-13 nd si cétacés signalés)"
+  },
+  {
+   "level": "attention",
+   "category": "vitesse",
+   "leg_id": "MEDW7_L3",
+   "message": "15.179 nd sur 180 nm de PSSA cétacés (recommandé 10-13 nd si cétacés signalés)"
+  },
+  {
+   "level": "attention",
+   "category": "météo",
+   "leg_id": "MEDW7_L5",
+   "message": "Ouest et sud Sardaigne : Hs 3.5 m sur 286 nm"
+  },
+  {
+   "level": "attention",
+   "category": "météo",
+   "leg_id": "MEDW7_L5",
+   "message": "Mer des Baléares : Hs 3.0 m sur 80 nm"
+  },
+  {
+   "level": "attention",
+   "category": "météo",
+   "leg_id": "MEDW7_L6",
+   "message": "Mer des Baléares : Hs 3.0 m sur 149 nm"
+  }
+ ],
+ "payoff": {
+  "table": {
+   "cost_eur": {
+    "cost_eur": 651779.1291950344,
+    "co2_t": 1368.3226868993827,
+    "discomfort": 445650.14178416866,
+    "risk": 821.4601164219889
+   },
+   "co2_t": {
+    "cost_eur": 651779.1291950344,
+    "co2_t": 1368.3226868993827,
+    "discomfort": 445650.14178416866,
+    "risk": 821.4601164219889
+   },
+   "discomfort": {
+    "cost_eur": 954806.4787413719,
+    "co2_t": 2004.48788238107,
+    "discomfort": 242300.56794821948,
+    "risk": 945.0202123812825
+   },
+   "risk": {
+    "cost_eur": 676271.6287396988,
+    "co2_t": 1419.741398061901,
+    "discomfort": 337907.0439929788,
+    "risk": 498.3854041116142
+   }
+  },
+  "ideal": {
+   "cost_eur": 651779.1291950344,
+   "co2_t": 1368.3226868993827,
+   "discomfort": 242300.56794821948,
+   "risk": 498.3854041116142
+  },
+  "nadir": {
+   "cost_eur": 954806.4787413719,
+   "co2_t": 2004.48788238107,
+   "discomfort": 445650.14178416866,
+   "risk": 945.0202123812825
+  },
+  "base_eps": {
+   "lateness_h": 1e-06
+  }
+ },
+ "berth_fuel_t": 57.599999999999994,
+ "hs_by_zone": {
+  "WZ_LION_COAST": 2.0,
+  "WZ_LION_OFF": 4.5,
+  "WZ_LIGURE": 2.5,
+  "WZ_BONIF": 3.0,
+  "WZ_TYRRH_N": 1.2,
+  "WZ_TYRRH_S": 1.5,
+  "WZ_SARD_W": 3.5,
+  "WZ_BALEAR": 3.0,
+  "WZ_OPEN": 1.5
+ },
+ "zone_names": {
+  "WZ_LION_COAST": "Golfe du Lion (côtier, abrité par fetch court)",
+  "WZ_LION_OFF": "Golfe du Lion (large)",
+  "WZ_LIGURE": "Provence et mer Ligure",
+  "WZ_BONIF": "Bouches de Bonifacio",
+  "WZ_TYRRH_N": "Tyrrhénienne nord",
+  "WZ_TYRRH_S": "Tyrrhénienne sud",
+  "WZ_SARD_W": "Ouest et sud Sardaigne",
+  "WZ_BALEAR": "Mer des Baléares",
+  "WZ_OPEN": "Autres eaux",
+  "RZ_BONIF": "Bouches de Bonifacio (PSSA)",
+  "RZ_MED_ECA": "Med SOx ECA (MARPOL Annexe VI)",
+  "RZ_NWMED_PSSA": "PSSA Méditerranée nord-occidentale (approx.)"
+ },
+ "scenario_id": "AURORA_MEDW7_mistral_cost_eur0.5_discomfort0.3_risk0.2"
+}

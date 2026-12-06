@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planificateur de traversées</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: outil de passerelle, précis et calme, comme un plan de traversée signé par l'officier de quart.
+   IDEA: une carte marine (terre chamois, mer bleutée, route tracée au magenta) qui se redessine à chaque décision.
+   PICTURE: la carte de la croisière avec la route optimisée, les zones de houle et les vitesses par étape.
+   COLOUR and TYPE: encre marine, terre chamois, magenta des cartes pour la route ; Barlow pour titres et chiffres, Inter pour le texte.
+   LAYOUT: constat en titre, indicateurs, puis réglages à gauche et carte à droite ; dessous chronologie, front de Pareto, comparaison, fiche navire, méthode. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a1320);--ink:light-dark(#0f2235,#e5edf6);--muted:light-dark(#4b5b6d,#9fb1c4);
+--line:light-dark(#d6dee7,#22324a);--panel:light-dark(#f3f6f9,#101c2e);--sea:light-dark(#e2eef7,#0e2135);
+--land:light-dark(#f0e0b4,#2c2a21);--landline:light-dark(#c4b083,#4d4736);--track:light-dark(#c0157a,#ff5cb8);
+--hs:light-dark(#1d4f91,#6fa3e6);--navy:light-dark(#123b63,#9cc3ea);--good:light-dark(#0d7a4f,#4fd39b);--bad:light-dark(#b42318,#ff7b6e);
+--warn:light-dark(#9a5b00,#ffc062)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:Barlow,Inter,sans-serif}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.06;margin:0 0 10px;text-wrap:balance;font-weight:700;max-width:30ch}
+h2{font-size:24px;margin:0 0 6px;font-weight:700}h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 10px}.muted{color:var(--muted)}.small{font-size:13px}
+.band{padding:clamp(22px,3.5vw,48px) max(4vw,16px)}.band+.band{border-top:1px solid var(--line)}
+.top{padding-bottom:18px}.wrap{max-width:1320px;margin:0 auto}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:18px}
+.kpi{background:var(--bg);padding:12px 14px}.kpi b{display:block;font:600 clamp(22px,2.4vw,30px)/1.1 Barlow,sans-serif;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--muted)}.kpi i{font-style:normal;font-size:13px;white-space:nowrap}
+.up{color:var(--bad)}.down{color:var(--good)}
+.work{display:grid;grid-template-columns:minmax(250px,310px) minmax(0,1fr);gap:28px;align-items:start}
+form.ctl{display:grid;gap:18px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}legend{font-weight:600;margin-bottom:4px;padding:0}
+label{font-size:14px}select,input[type=number]{font:16px Inter,sans-serif;width:100%;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button,.chip{font:500 14px Inter,sans-serif;min-height:40px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--track);outline-offset:2px}
+.sl{display:grid;grid-template-columns:76px minmax(0,1fr) 42px;align-items:center;gap:8px;font-size:14px}.sl output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--track);min-height:32px}
+details summary{cursor:pointer;font-weight:600;min-height:32px}.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.mapfig{aspect-ratio:1.58;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.tip{position:absolute;pointer-events:none;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.4;max-width:260px;box-shadow:0 6px 18px rgb(0 0 0/.15);opacity:0;transition:opacity .12s}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin-top:10px;align-items:center}
+.sw{display:inline-block;width:18px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px;border:1px solid var(--line)}
+.ln{display:inline-block;width:22px;height:0;border-top:3px solid var(--track);vertical-align:3px;margin-right:5px}
+.tl{display:grid;gap:8px;margin:14px 0 6px}.tlr{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;align-items:center;font-size:13px}
+.tlt{position:relative;height:26px;background:var(--panel);border-radius:6px}.tlt>div{position:absolute;top:4px;height:18px;border-radius:3px}
+.sea{background:var(--navy)}.wait{background:var(--warn)}.stay{background:var(--line)}.win{top:0!important;height:26px!important;border:2px solid var(--good);border-radius:5px;background:transparent}
+.ax{position:relative;height:18px;margin-left:130px;font-size:12px;color:var(--muted)}.ax span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:13px}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}.alerts{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}
+.alerts li{display:grid;grid-template-columns:90px minmax(0,1fr);gap:10px;font-size:14px;padding:8px 10px;border-radius:8px;background:var(--panel)}
+.lv{font-weight:600;font-size:12px}.lv.bloquant{color:var(--bad)}.lv.attention{color:var(--warn)}.lv.info{color:var(--navy)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px}.parfig{height:330px}
+.cmp td{cursor:pointer}.cmp td.cur{outline:2px solid var(--track);outline-offset:-2px;border-radius:6px}.cmp small{display:block;color:var(--muted);font-size:12px;white-space:nowrap}
+.ship{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:36px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:0;font-size:14px}dt{color:var(--muted)}dd{margin:0;font-variant-numeric:tabular-nums}
+.ports{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.ports span{font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid var(--line)}
+.ports .no{color:var(--bad);border-color:currentColor}.fuelfig{height:300px}
+.method{font-size:15px;max-width:900px}.method li{margin-bottom:6px}textarea{width:100%;min-height:140px;font:13px/1.4 ui-monospace,monospace;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:10px 16px;border-radius:8px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
+.blocked{position:absolute;inset:auto 16px 16px 16px;background:var(--bg);border:2px solid var(--bad);color:var(--ink);border-radius:10px;padding:12px 14px;font-size:14px}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.work,.two,.ship{grid-template-columns:minmax(0,1fr)}.work .mapcol{order:-1}}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.tlr{grid-template-columns:76px minmax(0,1fr)}.ax{margin-left:86px}table{font-size:13px}.alerts li{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){#track path.trk{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw 0.9s ease-out forwards}@keyframes draw{to{stroke-dashoffset:0}}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<p class="muted small">Aide à la décision · paquebots en Méditerranée occidentale · graphe de connaissances et optimisation</p>
+<h1 id="finding">Calcul du plan de traversée…</h1>
+<p id="context" class="muted"></p>
+<div class="kpis" id="kpis" aria-live="polite"></div>
+</div></header>
+
+<section class="band"><div class="wrap work">
+<form class="ctl" id="ctl" aria-label="Réglages du scénario">
+<fieldset><legend>Navire et croisière</legend>
+<label for="ship">Navire</label><select id="ship"></select>
+<label for="route">Croisière</label><select id="route"></select>
+</fieldset>
+<fieldset><legend>Météo</legend><div class="seg" id="weather" role="group" aria-label="Scénario météo"></div></fieldset>
+<fieldset><legend>Stratégie</legend><div class="seg" id="presets" role="group" aria-label="Préréglages"></div>
+<div id="weights" style="display:grid;gap:4px;margin-top:6px"></div>
+<p class="small muted" style="margin:0">Poids relatifs, normalisés entre la meilleure et la pire valeur atteignable. La ponctualité reste toujours prioritaire.</p></fieldset>
+<details><summary>Hypothèses économiques et réglementaires</summary>
+<div class="grid2" style="margin-top:10px">
+<div><label for="mgo">MGO (€/t)</label><input type="number" id="mgo" min="200" max="2000" step="10"></div>
+<div><label for="hfo">HFO (€/t)</label><input type="number" id="hfo" min="200" max="2000" step="10"></div>
+<div><label for="eua">Quota CO₂ (€/t)</label><input type="number" id="eua" min="0" max="300" step="5"></div>
+<div><label for="pen">Retard (€/h)</label><input type="number" id="pen" min="0" max="200000" step="1000"></div>
+</div>
+<div class="sl" style="margin-top:10px"><label for="buf">Marge</label><input type="range" id="buf" min="0" max="2" step="0.25"><output id="bufo"></output></div>
+<fieldset style="margin-top:8px"><legend class="small">Zone cétacés (13 nœuds)</legend><div class="seg" id="pssa" role="group" aria-label="Mode PSSA"></div></fieldset>
+<button type="button" class="chip" id="reset" style="margin-top:12px">Revenir aux valeurs par défaut</button>
+</details>
+</form>
+<div class="mapcol">
+<div class="fig mapfig" id="mapfig"><svg id="map" role="img" aria-label="Carte de la croisière avec la route optimisée"></svg><div class="tip" id="tip"></div></div>
+<div class="legend" id="maplegend"></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Chronologie de la croisière</h2>
+<p class="muted small">Navigation en bleu, attente au mouillage en ambre, escale en gris ; le cadre vert est la fenêtre d'arrivée prévue.</p>
+<div class="tl" id="timeline"></div><div class="ax" id="axis"></div>
+<div class="scroll" style="margin-top:18px"><table id="legs"></table></div>
+<ul class="alerts" id="alerts"></ul>
+</div></section>
+
+<section class="band"><div class="wrap two">
+<div><h2>Front de Pareto</h2>
+<p class="muted small">Chaque point est un plan optimal pour un dosage coût / critère. Cliquez sur un point pour l'adopter.</p>
+<div class="seg" id="secsel" role="group" aria-label="Critère mis en balance avec le coût" style="margin:8px 0 6px"></div>
+<div class="fig parfig" id="parfig"><svg id="par" role="img" aria-label="Front de Pareto"></svg><div class="tip" id="tip2"></div></div>
+<p class="small muted" id="parnote"></p></div>
+<div><h2>Toutes les stratégies, toutes les météos</h2>
+<p class="muted small">Coût total et variation par rapport au plan économique de la même météo. Cliquez sur une case pour l'afficher.</p>
+<div class="scroll"><table class="cmp" id="cmp"></table></div></div>
+</div></section>
+
+<section class="band"><div class="wrap ship">
+<div><h2 id="shipname">Fiche navire</h2><dl id="specs"></dl><div class="ports" id="ports"></div></div>
+<div><h3>Consommation par mille selon la houle</h3><div class="fig fuelfig" id="fuelfig"><svg id="fuel" role="img" aria-label="Consommation par mille en fonction de la vitesse"></svg><div class="tip" id="tip3"></div></div>
+<p class="small muted" id="fuelnote"></p></div>
+</div></section>
+
+<section class="band"><div class="wrap method">
+<h2>Comment le plan est calculé</h2>
+<ul>
+<li><b>Graphe de connaissances.</b> Navires, ports, couloirs de navigation, zones de houle et règles (ECA soufre, EU ETS, zone cétacés, Bonifacio) sont exportés du graphe Neo4j du projet. Les routes candidates de chaque étape sont les plus courtes et la plus abritée de la houle (NetworkX).</li>
+<li><b>Physique.</b> Puissance ∝ v³ · (1 + c·Hs²), plus la charge hôtelière ; la houle réduit aussi la vitesse atteignable, et une mer au-delà de la limite du navire interdit la route.</li>
+<li><b>Optimisation exacte.</b> Programmation dynamique sur une grille de 0,5 nœud : une route et une vitesse par étape, accostage dans la fenêtre moins la marge. Le retard est minimisé en premier, puis la combinaison pondérée des critères. Ce moteur donne exactement les mêmes optimums que le MILP Python (HiGHS) sur les 28 cas testés.</li>
+<li><b>Données.</b> Navires réels : MSC Musica et Oasis of the Seas (fiches publiques) ; le navire d'expédition est estimé. Prix de novembre 2026 : MGO environ 1 245 €/t, quota CO₂ 88 €/t. Limites des ports : MedCruise. Les valeurs manquantes sont <b>estimées</b> et listées dans <code>data/raw/provenance.csv</code>.</li><li><b>Limites.</b> Scénarios météo estimés et stationnaires (à remplacer par Copernicus), côtes simplifiées.</li>
+</ul>
+<p class="small muted">Règles intégrées : Med SOx ECA (0,10 % de soufre depuis le 1er mai 2025) · EU ETS maritime (100 % des émissions intra-UE) · PSSA Méditerranée nord-occidentale (MEPC.380(80), 10–13 nœuds recommandés).</p>
+<details style="margin-top:14px"><summary>Utiliser vos propres données</summary>
+<p class="small muted">Collez un JSON au format produit par <code>scripts/export_web_data.py</code> (navires, ports, croisières, zones, routes candidates).</p>
+<textarea id="paste" aria-label="Données JSON"></textarea>
+<p><button type="button" class="btn" id="load">Charger ces données</button> <span id="loadmsg" class="small"></span></p>
+</details>
+</div></section>
+
+<script>window.WEB_DATA={"economics":{"_note":"Prix de novembre 2026. Statut de chaque valeur dans data/raw/provenance.csv : réel = source publique ; dérivé = calculé à partir de valeurs réelles ; estimé = hypothèse plausible faute de donnée publique.","fuel":{"MGO":{"price_eur_t":1245.0,"co2_factor":3.206,"sulphur_pct":0.1},"HFO":{"price_eur_t":600.0,"co2_factor":3.114,"sulphur_pct":2.5}},"eua_price_eur_t":88.0,"lateness_penalty_eur_h":25000.0,"max_lateness_h":6.0,"speeds_kn":{"min":10.0,"max":23.0,"step":0.5},"comfort_hs_threshold_m":1.5,"risk_hs_threshold_m":2.5,"pssa_speed_mode":"soft","k_candidate_routes":4,"schedule_buffer_h":0.5,"eur_usd":1.1},"ships":[{"ship_id":"AURORA","name":"MSC Musica (réel)","ship_type":"cruise","length_m":293.83,"beam_m":32.3,"draft_m":7.7,"gt":92409,"pax":2550,"crew":987,"v_ref_kn":22.0,"p_prop_ref_mw":30.6,"p_prop_max_mw":35.0,"p_hotel_mw":9.0,"sfoc_t_per_mwh":0.2,"fuel_type":"MGO","scrubber":false,"hs_limit_m":5.0,"c_added_resistance":0.025},{"ship_id":"BREEZE","name":"Navire d'expédition (estimé)","ship_type":"expedition","length_m":160,"beam_m":24.0,"draft_m":5.6,"gt":25000,"pax":600,"crew":350,"v_ref_kn":17.0,"p_prop_ref_mw":12.0,"p_prop_max_mw":15.5,"p_hotel_mw":3.5,"sfoc_t_per_mwh":0.215,"fuel_type":"MGO","scrubber":false,"hs_limit_m":4.0,"c_added_resistance":0.035},{"ship_id":"TITAN","name":"Oasis of the Seas (réel)","ship_type":"cruise","length_m":361.8,"beam_m":47.0,"draft_m":9.3,"gt":226838,"pax":5400,"crew":2150,"v_ref_kn":22.0,"p_prop_ref_mw":55.3,"p_prop_max_mw":60.0,"p_hotel_mw":18.0,"sfoc_t_per_mwh":0.195,"fuel_type":"HFO","scrubber":true,"hs_limit_m":5.5,"c_added_resistance":0.02}],"ports":[{"nav_id":"ESBCN","port_id":"ESBCN","name":"Barcelone","country":"ES","lat":41.345,"lon":2.165,"max_draft_m":12.0,"max_length_m":999,"berth_type":"quai","shore_power":true,"eu":true},{"nav_id":"ESPMI","port_id":"ESPMI","name":"Palma de Majorque","country":"ES","lat":39.555,"lon":2.635,"max_draft_m":12.0,"max_length_m":999,"berth_type":"quai","shore_power":true,"eu":true},{"nav_id":"FRAJA","port_id":"FRAJA","name":"Ajaccio","country":"FR","lat":41.92,"lon":8.74,"max_draft_m":9.0,"max_length_m":300,"berth_type":"quai","shore_power":false,"eu":true},{"nav_id":"FRMRS","port_id":"FRMRS","name":"Marseille","country":"FR","lat":43.33,"lon":5.34,"max_draft_m":11.5,"max_length_m":999,"berth_type":"quai","shore_power":true,"eu":true},{"nav_id":"FRVLF","port_id":"FRVLF","name":"Villefranche-sur-Mer","country":"FR","lat":43.7,"lon":7.31,"max_draft_m":30.0,"max_length_m":330,"berth_type":"mouillage","shore_power":false,"eu":true},{"nav_id":"ITCVV","port_id":"ITCVV","name":"Civitavecchia","country":"IT","lat":42.095,"lon":11.79,"max_draft_m":14.6,"max_length_m":363,"berth_type":"quai","shore_power":false,"eu":true},{"nav_id":"ITGOA","port_id":"ITGOA","name":"Gênes","country":"IT","lat":44.405,"lon":8.92,"max_draft_m":10.5,"max_length_m":999,"berth_type":"quai","shore_power":false,"eu":true},{"nav_id":"ITLIV","port_id":"ITLIV","name":"Livourne","country":"IT","lat":43.55,"lon":10.3,"max_draft_m":9.5,"max_length_m":300,"berth_type":"quai","shore_power":false,"eu":true},{"nav_id":"ITNAP","port_id":"ITNAP","name":"Naples","country":"IT","lat":40.84,"lon":14.26,"max_draft_m":11.6,"max_length_m":388,"berth_type":"quai","shore_power":false,"eu":true},{"nav_id":"ITPFO","port_id":"ITPFO","name":"Portofino","country":"IT","lat":44.3,"lon":9.21,"max_draft_m":30.0,"max_length_m":200,"berth_type":"mouillage","shore_power":false,"eu":true}],"compatible":{"AURORA":["ESBCN","ESPMI","FRAJA","FRMRS","FRVLF","ITCVV","ITGOA","ITLIV","ITNAP"],"BREEZE":["ESBCN","ESPMI","FRAJA","FRMRS","FRVLF","ITCVV","ITGOA","ITLIV","ITNAP","ITPFO"],"TITAN":["ESBCN","ESPMI","FRMRS","ITCVV","ITGOA","ITNAP"]},"regulations":{"AURORA":[{"reg_id":"BONIF_STRAIT","name":"Détroit sensible : prudence et pilotage recommandé","kind":"risk","sulphur_max_pct":null,"speed_max_kn":null,"coverage_intra_eu":null,"coverage_extra_eu":null,"risk_weight":3.0,"min_gt":0,"mandatory":false,"source":"PSSA des Bouches de Bonifacio (OMI, 2011) – mesure modélisée comme pénalité de risque","zones":["RZ_BONIF"]},{"reg_id":"EU_BERTH_SULPHUR","name":"Carburant 0,10 % S à quai > 2 h (UE)","kind":"sulphur_berth","sulphur_max_pct":0.1,"speed_max_kn":null,"coverage_intra_eu":null,"coverage_extra_eu":null,"risk_weight":null,"min_gt":0,"mandatory":true,"source":"Directive (UE) 2016/802, art. 7","zones":[]},{"reg_id":"EU_ETS_MARITIME","name":"EU ETS maritime (100 % intra-UE, émissions 2026+)","kind":"carbon","sulphur_max_pct":null,"speed_max_kn":null,"coverage_intra_eu":1.0,"coverage_extra_eu":0.5,"risk_weight":null,"min_gt":5000,"mandatory":true,"source":"Directive 2003/87/CE modifiée ; couverture 100 % des émissions à partir de 2026","zones":[]},{"reg_id":"MARPOL_VI_ECA","name":"Teneur en soufre max. 0,10 % en ECA","kind":"sulphur","sulphur_max_pct":0.1,"speed_max_kn":null,"coverage_intra_eu":null,"coverage_extra_eu":null,"risk_weight":null,"min_gt":400,"mandatory":true,"source":"MARPOL Annexe VI, règle 14 ; Med SOx ECA en vigueur depuis le 1er mai 2025","zones":["RZ_MED_ECA"]},{"reg_id":"NWMED_PSSA_VSR","name":"Réduction volontaire de vitesse 10-13 nœuds (cétacés)","kind":"speed_advisory","sulphur_max_pct":null,"speed_max_kn":13.0,"coverage_intra_eu":null,"coverage_extra_eu":null,"risk_weight":null,"min_gt":300,"mandatory":false,"source":"IMO MEPC.380(80), PSSA en vigueur depuis le 1er janvier 2024","zones":["RZ_NWMED_PSSA"]}],"BREEZE":[{"reg_id":"BONIF_STRAIT","name":"Détroit sensible : prudence et pilotage recommandé","kind":"risk","sulphur_max_pct":null,"speed_max_kn":null,"coverage_intra_eu":null,"coverage_extra_eu":null,"risk_weight":3.0,"min_gt":0,"mandatory":false,"source":"PSSA des Bouches de Bonifacio (OMI, 2011) – mesure modélisée comme pénalité de risque","zones":["RZ_BONIF"]},{"reg_id":"EU_BERTH_SULPHUR","name":"Carburant 0,10 % S à quai > 2 h (UE)","kind":"sulphur_berth","sulphur_max_pct":0.1,"speed_max_kn":null,"coverage_intra_eu":null,"coverage_extra_eu":null,"risk_weight":null,"min_gt":0,"mandatory":true,"source":"Directive (UE) 2016/802, art. 7","zones":[]},{"reg_id":"EU_ETS_MARITIME","name":"EU ETS maritime (100 % intra-UE, émissions 2026+)","kind":"carbon","sulphur_max_pct":null,"speed_max_kn":null,"coverage_intra_eu":1.0,"coverage_extra_eu":0.5,"risk_weight":null,"min_gt":5000,"mandatory":true,"source":"Directive 2003/87/CE modifiée ; couverture 100 % des émissions à partir de 2026","zones":[]},{"reg_id":"MARPOL_VI_ECA","name":"Teneur en soufre max. 0,10 % en ECA","kind":"sulphur","sulphur_max_pct":0.1,"speed_max_kn":null,"coverage_intra_eu":null,"coverage_extra_eu":null,"risk_weight":null,"min_gt":400,"mandatory":true,"source":"MARPOL Annexe VI, règle 14 ; Med SOx ECA en vigueur depuis le 1er mai 2025","zones":["RZ_MED_ECA"]},{"reg_id":"NWMED_PSSA_VSR","name":"Réduction volontaire de vitesse 10-13 nœuds (cétacés)","kind":"speed_advisory","sulphur_max_pct":null,"speed_max_kn":13.0,"coverage_intra_eu":null,"coverage_extra_eu":null,"risk_weight":null,"min_gt":300,"mandatory":false,"source":"IMO MEPC.380(80), PSSA en vigueur depuis le 1er janvier 2024","zones":["RZ_NWMED_PSSA"]}],"TITAN":[{"reg_id":"BONIF_STRAIT","name":"Détroit sensible : prudence et pilotage recommandé","kind":"risk","sulphur_max_pct":null,"speed_max_kn":null,"coverage_intra_eu":null,"coverage_extra_eu":null,"risk_weight":3.0,"min_gt":0,"mandatory":false,"source":"PSSA des Bouches de Bonifacio (OMI, 2011) – mesure modélisée comme pénalité de risque","zones":["RZ_BONIF"]},{"reg_id":"EU_BERTH_SULPHUR","name":"Carburant 0,10 % S à quai > 2 h (UE)","kind":"sulphur_berth","sulphur_max_pct":0.1,"speed_max_kn":null,"coverage_intra_eu":null,"coverage_extra_eu":null,"risk_weight":null,"min_gt":0,"mandatory":true,"source":"Directive (UE) 2016/802, art. 7","zones":[]},{"reg_id":"EU_ETS_MARITIME","name":"EU ETS maritime (100 % intra-UE, émissions 2026+)","kind":"carbon","sulphur_max_pct":null,"speed_max_kn":null,"coverage_intra_eu":1.0,"coverage_extra_eu":0.5,"risk_weight":null,"min_gt":5000,"mandatory":true,"source":"Directive 2003/87/CE modifiée ; couverture 100 % des émissions à partir de 2026","zones":[]},{"reg_id":"MARPOL_VI_ECA","name":"Teneur en soufre max. 0,10 % en ECA","kind":"sulphur","sulphur_max_pct":0.1,"speed_max_kn":null,"coverage_intra_eu":null,"coverage_extra_eu":null,"risk_weight":null,"min_gt":400,"mandatory":true,"source":"MARPOL Annexe VI, règle 14 ; Med SOx ECA en vigueur depuis le 1er mai 2025","zones":["RZ_MED_ECA"]},{"reg_id":"NWMED_PSSA_VSR","name":"Réduction volontaire de vitesse 10-13 nœuds (cétacés)","kind":"speed_advisory","sulphur_max_pct":null,"speed_max_kn":13.0,"coverage_intra_eu":null,"coverage_extra_eu":null,"risk_weight":null,"min_gt":300,"mandatory":false,"source":"IMO MEPC.380(80), PSSA en vigueur depuis le 1er janvier 2024","zones":["RZ_NWMED_PSSA"]}]},"routes":[{"route_id":"MEDW7","name":"Méditerranée occidentale 7 jours (départ samedi 18:00 = t0)","legs":[{"leg_id":"MEDW7_L1","route_id":"MEDW7","leg_order":1,"from_port":"ESBCN","to_port":"FRMRS","window_open_h":13,"window_close_h":14,"stay_h":10,"gc_distance_nm":184.528},{"leg_id":"MEDW7_L2","route_id":"MEDW7","leg_order":2,"from_port":"FRMRS","to_port":"ITGOA","window_open_h":37,"window_close_h":38,"stay_h":10,"gc_distance_nm":167.848},{"leg_id":"MEDW7_L3","route_id":"MEDW7","leg_order":3,"from_port":"ITGOA","to_port":"ITCVV","window_open_h":61,"window_close_h":62,"stay_h":11,"gc_distance_nm":187.028},{"leg_id":"MEDW7_L4","route_id":"MEDW7","leg_order":4,"from_port":"ITCVV","to_port":"ITNAP","window_open_h":85,"window_close_h":86,"stay_h":11,"gc_distance_nm":134.254},{"leg_id":"MEDW7_L5","route_id":"MEDW7","leg_order":5,"from_port":"ITNAP","to_port":"ESPMI","window_open_h":133,"window_close_h":134,"stay_h":12,"gc_distance_nm":538.268},{"leg_id":"MEDW7_L6","route_id":"MEDW7","leg_order":6,"from_port":"ESPMI","to_port":"ESBCN","window_open_h":157,"window_close_h":158,"stay_h":0,"gc_distance_nm":109.596}]},{"route_id":"RIVIERA5","name":"Riviera 5 jours (départ samedi 18:00 = t0)","legs":[{"leg_id":"RIVIERA5_L1","route_id":"RIVIERA5","leg_order":1,"from_port":"ESBCN","to_port":"FRVLF","window_open_h":21,"window_close_h":22,"stay_h":9,"gc_distance_nm":267.926},{"leg_id":"RIVIERA5_L2","route_id":"RIVIERA5","leg_order":2,"from_port":"FRVLF","to_port":"ITPFO","window_open_h":37,"window_close_h":38,"stay_h":9,"gc_distance_nm":89.616},{"leg_id":"RIVIERA5_L3","route_id":"RIVIERA5","leg_order":3,"from_port":"ITPFO","to_port":"ITLIV","window_open_h":61,"window_close_h":62,"stay_h":10,"gc_distance_nm":65.187},{"leg_id":"RIVIERA5_L4","route_id":"RIVIERA5","leg_order":4,"from_port":"ITLIV","to_port":"FRAJA","window_open_h":85,"window_close_h":86,"stay_h":9,"gc_distance_nm":119.622},{"leg_id":"RIVIERA5_L5","route_id":"RIVIERA5","leg_order":5,"from_port":"FRAJA","to_port":"ESBCN","window_open_h":117,"window_close_h":118,"stay_h":0,"gc_distance_nm":296.994}]}],"scenarios":["calme","libeccio","mistral"],"weather_zones":[{"zone_id":"WZ_LION_COAST","name":"Golfe du Lion (côtier, abrité par fetch court)","priority":1,"polygon":[[41.6,2.9],[43.6,2.9],[43.6,5.5],[42.8,5.5],[42.8,3.6],[41.6,3.6]],"hs":{"calme":0.8,"libeccio":1.0,"mistral":2.0},"wind":{"calme":8.0,"libeccio":12.0,"mistral":35.0}},{"zone_id":"WZ_LION_OFF","name":"Golfe du Lion (large)","priority":2,"polygon":[[41.4,3.0],[42.8,3.0],[42.8,7.0],[41.4,7.0]],"hs":{"calme":1.0,"libeccio":1.5,"mistral":4.5},"wind":{"calme":10.0,"libeccio":15.0,"mistral":40.0}},{"zone_id":"WZ_LIGURE","name":"Provence et mer Ligure","priority":3,"polygon":[[42.8,5.5],[44.6,5.5],[44.6,10.0],[42.8,10.0]],"hs":{"calme":0.8,"libeccio":3.5,"mistral":2.5},"wind":{"calme":8.0,"libeccio":35.0,"mistral":30.0}},{"zone_id":"WZ_BONIF","name":"Bouches de Bonifacio","priority":4,"polygon":[[41.0,8.0],[41.6,8.0],[41.6,9.8],[41.0,9.8]],"hs":{"calme":1.0,"libeccio":2.5,"mistral":3.0},"wind":{"calme":12.0,"libeccio":30.0,"mistral":40.0}},{"zone_id":"WZ_TYRRH_N","name":"Tyrrhénienne nord","priority":5,"polygon":[[41.0,9.6],[43.2,9.6],[43.2,12.8],[41.0,12.8]],"hs":{"calme":0.8,"libeccio":3.0,"mistral":1.2},"wind":{"calme":8.0,"libeccio":30.0,"mistral":15.0}},{"zone_id":"WZ_TYRRH_S","name":"Tyrrhénienne sud","priority":6,"polygon":[[38.5,9.8],[41.0,9.8],[41.0,15.5],[38.5,15.5]],"hs":{"calme":1.0,"libeccio":2.0,"mistral":1.5},"wind":{"calme":10.0,"libeccio":22.0,"mistral":18.0}},{"zone_id":"WZ_SARD_W","name":"Ouest et sud Sardaigne","priority":7,"polygon":[[37.5,3.8],[41.4,3.8],[41.4,9.8],[37.5,9.8]],"hs":{"calme":1.2,"libeccio":2.0,"mistral":3.5},"wind":{"calme":12.0,"libeccio":20.0,"mistral":35.0}},{"zone_id":"WZ_BALEAR","name":"Mer des Baléares","priority":8,"polygon":[[38.5,0.5],[41.4,0.5],[41.4,3.8],[38.5,3.8]],"hs":{"calme":0.8,"libeccio":1.5,"mistral":3.0},"wind":{"calme":8.0,"libeccio":15.0,"mistral":30.0}},{"zone_id":"WZ_OPEN","name":"Autres eaux","priority":99,"polygon":[[30.0,-6.0],[46.0,-6.0],[46.0,37.0],[30.0,37.0]],"hs":{"calme":1.0,"libeccio":1.5,"mistral":1.5},"wind":{"calme":10.0,"libeccio":15.0,"mistral":15.0}}],"reg_zones":[{"zone_id":"RZ_BONIF","name":"Bouches de Bonifacio (PSSA)","type":"STRAIT","polygon":[[41.2,8.95],[41.45,8.95],[41.45,9.65],[41.2,9.65]]},{"zone_id":"RZ_MED_ECA","name":"Med SOx ECA (MARPOL Annexe VI)","type":"ECA","polygon":[[30.0,-5.6],[46.0,-5.6],[46.0,36.5],[30.0,36.5]]},{"zone_id":"RZ_NWMED_PSSA","name":"PSSA Méditerranée nord-occidentale (approx.)","type":"PSSA","polygon":[[38.6,0.0],[38.6,1.3],[39.45,2.25],[40.2,3.4],[41.6,4.4],[41.0,8.2],[41.15,9.52],[42.35,11.5],[44.7,11.5],[44.7,0.0]]}],"nav":{"nodes":{"ESBCN":[41.345,2.165],"FRMRS":[43.33,5.34],"ITGOA":[44.405,8.92],"ITCVV":[42.095,11.79],"ITNAP":[40.84,14.26],"ESPMI":[39.555,2.635],"FRVLF":[43.7,7.31],"ITPFO":[44.3,9.21],"FRAJA":[41.92,8.74],"ITLIV":[43.55,10.3],"W_BCN_OFF":[41.25,2.45],"W_COSTA_BRAVA":[41.85,3.4],"W_CREUS":[42.4,3.45],"W_LION_W":[42.95,3.4],"W_LION_N":[43.2,4.3],"W_LION_C":[42.3,4.2],"W_MRS_OFF":[43.22,5.1],"W_PROV_S":[42.85,5.9],"W_HYERES_S":[42.85,6.45],"W_AZUR":[43.25,7.25],"W_SANREMO":[43.7,8.0],"W_LIGURE_C":[43.4,8.2],"W_GOA_OFF":[44.25,8.85],"W_LIGURE_E":[43.9,9.4],"W_CAPRAIA_E":[43.0,9.95],"W_PIANOSA_E":[42.55,10.15],"W_GIGLIO_S":[42.15,11.0],"W_CVV_OFF":[42.0,11.65],"W_CORSICA_E":[42.3,10.0],"W_TYRRH_N":[41.6,11.0],"W_ANZIO":[41.35,12.3],"W_PONZA_N":[41.05,13.1],"W_PONZA_W":[40.85,12.6],"W_ISCHIA_S":[40.62,13.95],"W_NAP_OFF":[40.7,14.15],"W_TYRRH_C":[40.5,12.0],"W_TYRRH_SW":[39.6,11.0],"W_SARD_SE":[39.0,9.95],"W_SARD_S":[38.65,8.8],"W_SARD_SW":[38.85,8.2],"W_BONIF_E":[41.38,9.6],"W_BONIF_C":[41.3,9.22],"W_BONIF_W":[41.4,8.85],"W_SARD_NW":[41.0,7.8],"W_BALEAR_E":[39.95,4.6],"W_MALL_SE":[39.0,3.2],"W_CABRERA_W":[39.05,2.75],"W_PMI_OFF":[39.42,2.62],"W_FIGUERA_S":[39.38,2.45],"W_DRAGONERA_W":[39.55,2.2],"W_AJA_OFF":[41.9,8.4]},"edges":[["ESBCN","W_BCN_OFF",14.064],["FRMRS","W_MRS_OFF",12.397],["ITGOA","W_GOA_OFF",9.78],["ITCVV","W_CVV_OFF",8.456],["ITNAP","W_NAP_OFF",9.781],["ESPMI","W_PMI_OFF",8.135],["FRVLF","W_AZUR",27.144],["ITPFO","W_LIGURE_E",25.375],["ITPFO","W_GOA_OFF",15.764],["FRAJA","W_AJA_OFF",15.239],["ITLIV","W_LIGURE_E",44.345],["ITLIV","W_CAPRAIA_E",36.394],["W_BCN_OFF","W_COSTA_BRAVA",55.855],["W_BCN_OFF","W_LION_C",100.566],["W_BCN_OFF","W_DRAGONERA_W",102.707],["W_COSTA_BRAVA","W_CREUS",33.097],["W_COSTA_BRAVA","W_LION_C",44.733],["W_CREUS","W_LION_W",33.096],["W_LION_W","W_LION_N",42.229],["W_LION_N","W_MRS_OFF",35.029],["W_LION_C","W_MRS_OFF",68.008],["W_LION_C","W_LION_N",54.216],["W_LION_C","W_SARD_NW",179.359],["W_LION_C","W_BALEAR_E",142.25],["W_MRS_OFF","W_PROV_S",41.546],["W_PROV_S","W_HYERES_S",24.21],["W_HYERES_S","W_AZUR",42.53],["W_HYERES_S","W_LIGURE_C",83.493],["W_HYERES_S","W_SARD_NW",126.386],["W_AZUR","W_SANREMO",42.4],["W_AZUR","W_LIGURE_C",42.46],["W_SANREMO","W_GOA_OFF",49.389],["W_LIGURE_C","W_GOA_OFF",58.286],["W_LIGURE_C","W_LIGURE_E",60.157],["W_GOA_OFF","W_LIGURE_E",31.693],["W_LIGURE_E","W_CAPRAIA_E",59.115],["W_CAPRAIA_E","W_PIANOSA_E",28.42],["W_CAPRAIA_E","W_CORSICA_E",42.086],["W_PIANOSA_E","W_GIGLIO_S",44.713],["W_PIANOSA_E","W_TYRRH_N",68.471],["W_GIGLIO_S","W_CVV_OFF",30.336],["W_CVV_OFF","W_ANZIO",48.711],["W_CORSICA_E","W_TYRRH_N",61.321],["W_TYRRH_N","W_CVV_OFF",37.725],["W_TYRRH_N","W_PONZA_W",85.134],["W_TYRRH_N","W_BONIF_E",64.334],["W_ANZIO","W_PONZA_N",40.38],["W_ANZIO","W_PONZA_W",32.946],["W_PONZA_N","W_ISCHIA_S",46.448],["W_PONZA_W","W_ISCHIA_S",62.951],["W_PONZA_W","W_TYRRH_C",34.468],["W_PONZA_W","W_BONIF_E",139.375],["W_ISCHIA_S","W_NAP_OFF",10.298],["W_ISCHIA_S","W_TYRRH_C",89.237],["W_TYRRH_C","W_TYRRH_SW",70.937],["W_TYRRH_C","W_BONIF_E",120.99],["W_TYRRH_SW","W_SARD_SE",60.643],["W_SARD_SE","W_SARD_S",57.75],["W_SARD_S","W_SARD_SW",30.553],["W_SARD_SW","W_MALL_SE",233.692],["W_SARD_SW","W_CABRERA_W",254.723],["W_SARD_SW","W_SARD_NW",130.394],["W_BONIF_E","W_BONIF_C",17.791],["W_BONIF_C","W_BONIF_W",17.724],["W_BONIF_W","W_SARD_NW",53.167],["W_SARD_NW","W_BALEAR_E",159.155],["W_BALEAR_E","W_MALL_SE",86.388],["W_MALL_SE","W_CABRERA_W",21.203],["W_CABRERA_W","W_PMI_OFF",23.023],["W_PMI_OFF","W_FIGUERA_S",8.245],["W_FIGUERA_S","W_DRAGONERA_W",15.442],["W_AJA_OFF","W_SARD_NW",60.407],["W_AJA_OFF","W_HYERES_S",103.602],["W_AJA_OFF","W_LIGURE_C",90.493]]},"land":{"Corse":[[43.0,9.45],[42.6,9.55],[41.95,9.42],[41.38,9.2],[41.4,8.9],[41.7,8.7],[41.85,8.8],[41.93,8.78],[41.95,8.62],[42.25,8.55],[42.6,8.7],[42.85,9.3]],"Sardaigne":[[41.25,9.2],[40.9,9.75],[40.0,9.75],[39.1,9.55],[39.05,9.0],[38.85,8.6],[39.1,8.35],[39.9,8.4],[40.6,8.15],[40.95,8.2],[41.15,9.0]],"Majorque":[[39.95,3.15],[39.75,3.48],[39.55,3.45],[39.27,3.05],[39.36,2.8],[39.5,2.74],[39.53,2.6],[39.47,2.45],[39.55,2.33],[39.8,2.65],[39.9,2.95]],"Minorque":[[40.08,3.8],[40.08,4.3],[39.82,4.3],[39.82,3.8]],"Elbe":[[42.87,10.1],[42.87,10.45],[42.72,10.45],[42.72,10.1]]},"options":{"MEDW7_L1|calme":[{"option_id":"MEDW7_L1_calme_R1","label":"plus courte + optimale météo","path":["ESBCN","W_BCN_OFF","W_LION_C","W_MRS_OFF","FRMRS"],"distance_nm":195.04,"weather_nm":{"WZ_BALEAR":28.004,"WZ_OPEN":17.923,"WZ_LION_OFF":73.309,"WZ_LION_COAST":75.799},"reg_nm":{"RZ_MED_ECA":195.035,"RZ_NWMED_PSSA":195.035}},{"option_id":"MEDW7_L1_calme_R2","label":"alternative 2","path":["ESBCN","W_BCN_OFF","W_LION_C","W_LION_N","W_MRS_OFF","FRMRS"],"distance_nm":216.27,"weather_nm":{"WZ_BALEAR":28.004,"WZ_OPEN":17.923,"WZ_LION_OFF":67.399,"WZ_LION_COAST":102.946},"reg_nm":{"RZ_MED_ECA":216.272,"RZ_NWMED_PSSA":216.272}}],"MEDW7_L2|calme":[{"option_id":"MEDW7_L2_calme_R1","label":"plus courte + optimale météo","path":["FRMRS","W_MRS_OFF","W_PROV_S","W_HYERES_S","W_AZUR","W_SANREMO","W_GOA_OFF","ITGOA"],"distance_nm":222.25,"weather_nm":{"WZ_LION_COAST":33.17,"WZ_LIGURE":189.081},"reg_nm":{"RZ_MED_ECA":222.251,"RZ_NWMED_PSSA":222.251}},{"option_id":"MEDW7_L2_calme_R2","label":"alternative 1","path":["FRMRS","W_MRS_OFF","W_PROV_S","W_HYERES_S","W_LIGURE_C","W_GOA_OFF","ITGOA"],"distance_nm":229.71,"weather_nm":{"WZ_LION_COAST":33.17,"WZ_LIGURE":196.541},"reg_nm":{"RZ_MED_ECA":229.711,"RZ_NWMED_PSSA":229.711}},{"option_id":"MEDW7_L2_calme_R3","label":"alternative 3","path":["FRMRS","W_MRS_OFF","W_PROV_S","W_HYERES_S","W_LIGURE_C","W_LIGURE_E","W_GOA_OFF","ITGOA"],"distance_nm":263.28,"weather_nm":{"WZ_LION_COAST":33.17,"WZ_LIGURE":230.105},"reg_nm":{"RZ_MED_ECA":263.275,"RZ_NWMED_PSSA":263.275}}],"MEDW7_L3|calme":[{"option_id":"MEDW7_L3_calme_R1","label":"plus courte + optimale météo","path":["ITGOA","W_GOA_OFF","W_LIGURE_E","W_CAPRAIA_E","W_PIANOSA_E","W_GIGLIO_S","W_CVV_OFF","ITCVV"],"distance_nm":212.51,"weather_nm":{"WZ_LIGURE":107.448,"WZ_TYRRH_N":105.064},"reg_nm":{"RZ_MED_ECA":212.512,"RZ_NWMED_PSSA":179.592}},{"option_id":"MEDW7_L3_calme_R2","label":"alternative 1","path":["ITGOA","W_GOA_OFF","ITPFO","W_LIGURE_E","W_CAPRAIA_E","W_PIANOSA_E","W_GIGLIO_S","W_CVV_OFF","ITCVV"],"distance_nm":221.96,"weather_nm":{"WZ_LIGURE":116.894,"WZ_TYRRH_N":105.064},"reg_nm":{"RZ_MED_ECA":221.959,"RZ_NWMED_PSSA":189.039}},{"option_id":"MEDW7_L3_calme_R3","label":"alternative 2","path":["ITGOA","W_GOA_OFF","W_LIGURE_E","ITLIV","W_CAPRAIA_E","W_PIANOSA_E","W_GIGLIO_S","W_CVV_OFF","ITCVV"],"distance_nm":234.14,"weather_nm":{"WZ_LIGURE":82.814,"WZ_OPEN":38.389,"WZ_TYRRH_N":112.933},"reg_nm":{"RZ_MED_ECA":234.136,"RZ_NWMED_PSSA":201.216}},{"option_id":"MEDW7_L3_calme_R4","label":"alternative 3","path":["ITGOA","W_GOA_OFF","ITPFO","W_LIGURE_E","ITLIV","W_CAPRAIA_E","W_PIANOSA_E","W_GIGLIO_S","W_CVV_OFF","ITCVV"],"distance_nm":243.58,"weather_nm":{"WZ_LIGURE":92.261,"WZ_OPEN":38.389,"WZ_TYRRH_N":112.933},"reg_nm":{"RZ_MED_ECA":243.583,"RZ_NWMED_PSSA":210.663}}],"MEDW7_L4|calme":[{"option_id":"MEDW7_L4_calme_R1","label":"plus courte + optimale météo","path":["ITCVV","W_CVV_OFF","W_ANZIO","W_PONZA_N","W_ISCHIA_S","W_NAP_OFF","ITNAP"],"distance_nm":164.07,"weather_nm":{"WZ_TYRRH_N":82.773,"WZ_OPEN":19.714,"WZ_TYRRH_S":61.586},"reg_nm":{"RZ_MED_ECA":164.073}},{"option_id":"MEDW7_L4_calme_R2","label":"alternative 1","path":["ITCVV","W_CVV_OFF","W_ANZIO","W_PONZA_W","W_ISCHIA_S","W_NAP_OFF","ITNAP"],"distance_nm":173.14,"weather_nm":{"WZ_TYRRH_N":80.129,"WZ_TYRRH_S":93.014},"reg_nm":{"RZ_MED_ECA":173.142}},{"option_id":"MEDW7_L4_calme_R3","label":"alternative 2","path":["ITCVV","W_CVV_OFF","W_TYRRH_N","W_PONZA_W","W_ISCHIA_S","W_NAP_OFF","ITNAP"],"distance_nm":214.34,"weather_nm":{"WZ_TYRRH_N":114.486,"WZ_TYRRH_S":99.859},"reg_nm":{"RZ_MED_ECA":214.344}},{"option_id":"MEDW7_L4_calme_R4","label":"alternative 3","path":["ITCVV","W_CVV_OFF","W_ANZIO","W_PONZA_W","W_TYRRH_C","W_ISCHIA_S","W_NAP_OFF","ITNAP"],"distance_nm":233.9,"weather_nm":{"WZ_TYRRH_N":80.129,"WZ_TYRRH_S":153.768},"reg_nm":{"RZ_MED_ECA":233.897}}],"MEDW7_L5|calme":[{"option_id":"MEDW7_L5_calme_R1","label":"plus courte + optimale météo","path":["ITNAP","W_NAP_OFF","W_ISCHIA_S","W_PONZA_W","W_BONIF_E","W_BONIF_C","W_BONIF_W","W_SARD_NW","W_BALEAR_E","W_MALL_SE","W_CABRERA_W","W_PMI_OFF","ESPMI"],"distance_nm":608.99,"weather_nm":{"WZ_TYRRH_S":122.851,"WZ_TYRRH_N":90.594,"WZ_BONIF":87.796,"WZ_SARD_W":218.649,"WZ_BALEAR":89.101},"reg_nm":{"RZ_MED_ECA":608.99,"RZ_NWMED_PSSA":93.725,"RZ_BONIF":32.583}},{"option_id":"MEDW7_L5_calme_R2","label":"alternative 2","path":["ITNAP","W_NAP_OFF","W_ISCHIA_S","W_TYRRH_C","W_TYRRH_SW","W_SARD_SE","W_SARD_S","W_SARD_SW","W_MALL_SE","W_CABRERA_W","W_PMI_OFF","ESPMI"],"distance_nm":615.25,"weather_nm":{"WZ_TYRRH_S":248.863,"WZ_SARD_W":286.067,"WZ_BALEAR":80.325},"reg_nm":{"RZ_MED_ECA":615.254}}],"MEDW7_L6|calme":[{"option_id":"MEDW7_L6_calme_R1","label":"plus courte + optimale météo","path":["ESPMI","W_PMI_OFF","W_FIGUERA_S","W_DRAGONERA_W","W_BCN_OFF","ESBCN"],"distance_nm":148.59,"weather_nm":{"WZ_BALEAR":148.593},"reg_nm":{"RZ_MED_ECA":148.593,"RZ_NWMED_PSSA":122.562}},{"option_id":"MEDW7_L6_calme_R2","label":"alternative 1","path":["ESPMI","W_PMI_OFF","W_CABRERA_W","W_MALL_SE","W_BALEAR_E","W_LION_C","W_BCN_OFF","ESBCN"],"distance_nm":395.63,"weather_nm":{"WZ_BALEAR":117.105,"WZ_SARD_W":137.186,"WZ_LION_OFF":91.553,"WZ_LION_COAST":31.863,"WZ_OPEN":17.923},"reg_nm":{"RZ_MED_ECA":395.63,"RZ_NWMED_PSSA":162.379}},{"option_id":"MEDW7_L6_calme_R3","label":"alternative 3","path":["ESPMI","W_PMI_OFF","W_CABRERA_W","W_MALL_SE","W_BALEAR_E","W_LION_C","W_LION_N","W_LION_W","W_CREUS","W_COSTA_BRAVA","W_BCN_OFF","ESBCN"],"distance_nm":513.56,"weather_nm":{"WZ_BALEAR":117.129,"WZ_SARD_W":137.186,"WZ_LION_OFF":86.267,"WZ_LION_COAST":155.02,"WZ_OPEN":17.953},"reg_nm":{"RZ_MED_ECA":513.556,"RZ_NWMED_PSSA":280.305}}],"RIVIERA5_L1|calme":[{"option_id":"RIVIERA5_L1_calme_R1","label":"plus courte + optimale météo","path":["ESBCN","W_BCN_OFF","W_LION_C","W_MRS_OFF","W_PROV_S","W_HYERES_S","W_AZUR","FRVLF"],"distance_nm":318.07,"weather_nm":{"WZ_BALEAR":28.004,"WZ_OPEN":17.923,"WZ_LION_OFF":73.309,"WZ_LION_COAST":84.175,"WZ_LIGURE":114.657},"reg_nm":{"RZ_MED_ECA":318.068,"RZ_NWMED_PSSA":318.068}},{"option_id":"RIVIERA5_L1_calme_R2","label":"alternative 2","path":["ESBCN","W_BCN_OFF","W_LION_C","W_LION_N","W_MRS_OFF","W_PROV_S","W_HYERES_S","W_AZUR","FRVLF"],"distance_nm":339.31,"weather_nm":{"WZ_BALEAR":28.004,"WZ_OPEN":17.923,"WZ_LION_OFF":67.399,"WZ_LION_COAST":111.322,"WZ_LIGURE":114.657},"reg_nm":{"RZ_MED_ECA":339.305,"RZ_NWMED_PSSA":339.305}}],"RIVIERA5_L2|calme":[{"option_id":"RIVIERA5_L2_calme_R1","label":"plus courte + optimale météo","path":["FRVLF","W_AZUR","W_SANREMO","W_GOA_OFF","ITPFO"],"distance_nm":134.7,"weather_nm":{"WZ_LIGURE":134.698},"reg_nm":{"RZ_MED_ECA":134.698,"RZ_NWMED_PSSA":134.698}},{"option_id":"RIVIERA5_L2_calme_R2","label":"alternative 1","path":["FRVLF","W_AZUR","W_LIGURE_C","W_GOA_OFF","ITPFO"],"distance_nm":143.65,"weather_nm":{"WZ_LIGURE":143.654},"reg_nm":{"RZ_MED_ECA":143.654,"RZ_NWMED_PSSA":143.654}},{"option_id":"RIVIERA5_L2_calme_R3","label":"alternative 2","path":["FRVLF","W_AZUR","W_LIGURE_C","W_LIGURE_E","ITPFO"],"distance_nm":155.14,"weather_nm":{"WZ_LIGURE":155.136},"reg_nm":{"RZ_MED_ECA":155.136,"RZ_NWMED_PSSA":155.136}},{"option_id":"RIVIERA5_L2_calme_R4","label":"alternative 3","path":["FRVLF","W_AZUR","W_SANREMO","W_GOA_OFF","W_LIGURE_E","ITPFO"],"distance_nm":176.0,"weather_nm":{"WZ_LIGURE":176.001},"reg_nm":{"RZ_MED_ECA":176.001,"RZ_NWMED_PSSA":176.001}}],"RIVIERA5_L3|calme":[{"option_id":"RIVIERA5_L3_calme_R1","label":"plus courte + optimale météo","path":["ITPFO","W_LIGURE_E","ITLIV"],"distance_nm":69.72,"weather_nm":{"WZ_LIGURE":54.938,"WZ_OPEN":14.782},"reg_nm":{"RZ_MED_ECA":69.72,"RZ_NWMED_PSSA":69.72}},{"option_id":"RIVIERA5_L3_calme_R2","label":"alternative 1","path":["ITPFO","W_GOA_OFF","W_LIGURE_E","ITLIV"],"distance_nm":91.8,"weather_nm":{"WZ_LIGURE":77.02,"WZ_OPEN":14.782},"reg_nm":{"RZ_MED_ECA":91.802,"RZ_NWMED_PSSA":91.802}},{"option_id":"RIVIERA5_L3_calme_R3","label":"alternative 2","path":["ITPFO","W_LIGURE_E","W_CAPRAIA_E","ITLIV"],"distance_nm":120.88,"weather_nm":{"WZ_LIGURE":89.408,"WZ_TYRRH_N":7.869,"WZ_OPEN":23.607},"reg_nm":{"RZ_MED_ECA":120.884,"RZ_NWMED_PSSA":120.884}},{"option_id":"RIVIERA5_L3_calme_R4","label":"alternative 3","path":["ITPFO","W_GOA_OFF","W_LIGURE_E","W_CAPRAIA_E","ITLIV"],"distance_nm":142.97,"weather_nm":{"WZ_LIGURE":111.49,"WZ_TYRRH_N":7.869,"WZ_OPEN":23.607},"reg_nm":{"RZ_MED_ECA":142.967,"RZ_NWMED_PSSA":142.967}}],"RIVIERA5_L4|calme":[{"option_id":"RIVIERA5_L4_calme_R1","label":"plus courte + optimale météo","path":["ITLIV","W_LIGURE_E","W_LIGURE_C","W_AJA_OFF","FRAJA"],"distance_nm":210.23,"weather_nm":{"WZ_OPEN":84.714,"WZ_LIGURE":125.52},"reg_nm":{"RZ_MED_ECA":210.234,"RZ_NWMED_PSSA":210.234}},{"option_id":"RIVIERA5_L4_calme_R2","label":"alternative 1","path":["ITLIV","W_LIGURE_E","W_GOA_OFF","W_LIGURE_C","W_AJA_OFF","FRAJA"],"distance_nm":240.06,"weather_nm":{"WZ_OPEN":84.714,"WZ_LIGURE":155.341},"reg_nm":{"RZ_MED_ECA":240.055,"RZ_NWMED_PSSA":240.055}},{"option_id":"RIVIERA5_L4_calme_R3","label":"alternative 2","path":["ITLIV","W_LIGURE_E","ITPFO","W_GOA_OFF","W_LIGURE_C","W_AJA_OFF","FRAJA"],"distance_nm":249.5,"weather_nm":{"WZ_OPEN":84.714,"WZ_LIGURE":164.788},"reg_nm":{"RZ_MED_ECA":249.502,"RZ_NWMED_PSSA":249.502}},{"option_id":"RIVIERA5_L4_calme_R4","label":"alternative 3","path":["ITLIV","W_CAPRAIA_E","W_LIGURE_E","W_LIGURE_C","W_AJA_OFF","FRAJA"],"distance_nm":261.4,"weather_nm":{"WZ_OPEN":93.54,"WZ_TYRRH_N":7.869,"WZ_LIGURE":159.99},"reg_nm":{"RZ_MED_ECA":261.398,"RZ_NWMED_PSSA":261.398}}],"RIVIERA5_L5|calme":[{"option_id":"RIVIERA5_L5_calme_R1","label":"plus courte + optimale météo","path":["FRAJA","W_AJA_OFF","W_HYERES_S","W_PROV_S","W_MRS_OFF","W_LION_C","W_BCN_OFF","ESBCN"],"distance_nm":367.24,"weather_nm":{"WZ_OPEN":107.875,"WZ_LION_OFF":97.217,"WZ_LIGURE":49.964,"WZ_LION_COAST":84.175,"WZ_BALEAR":28.004},"reg_nm":{"RZ_MED_ECA":367.235,"RZ_NWMED_PSSA":367.235}}],"MEDW7_L1|libeccio":[{"option_id":"MEDW7_L1_libeccio_R1","label":"plus courte + optimale météo","path":["ESBCN","W_BCN_OFF","W_LION_C","W_MRS_OFF","FRMRS"],"distance_nm":195.04,"weather_nm":{"WZ_BALEAR":28.004,"WZ_OPEN":17.923,"WZ_LION_OFF":73.309,"WZ_LION_COAST":75.799},"reg_nm":{"RZ_MED_ECA":195.035,"RZ_NWMED_PSSA":195.035}},{"option_id":"MEDW7_L1_libeccio_R2","label":"alternative 2","path":["ESBCN","W_BCN_OFF","W_LION_C","W_LION_N","W_MRS_OFF","FRMRS"],"distance_nm":216.27,"weather_nm":{"WZ_BALEAR":28.004,"WZ_OPEN":17.923,"WZ_LION_OFF":67.399,"WZ_LION_COAST":102.946},"reg_nm":{"RZ_MED_ECA":216.272,"RZ_NWMED_PSSA":216.272}}],"MEDW7_L2|libeccio":[{"option_id":"MEDW7_L2_libeccio_R1","label":"plus courte + optimale météo","path":["FRMRS","W_MRS_OFF","W_PROV_S","W_HYERES_S","W_AZUR","W_SANREMO","W_GOA_OFF","ITGOA"],"distance_nm":222.25,"weather_nm":{"WZ_LION_COAST":33.17,"WZ_LIGURE":189.081},"reg_nm":{"RZ_MED_ECA":222.251,"RZ_NWMED_PSSA":222.251}},{"option_id":"MEDW7_L2_libeccio_R2","label":"alternative 1","path":["FRMRS","W_MRS_OFF","W_PROV_S","W_HYERES_S","W_LIGURE_C","W_GOA_OFF","ITGOA"],"distance_nm":229.71,"weather_nm":{"WZ_LION_COAST":33.17,"WZ_LIGURE":196.541},"reg_nm":{"RZ_MED_ECA":229.711,"RZ_NWMED_PSSA":229.711}},{"option_id":"MEDW7_L2_libeccio_R3","label":"alternative 3","path":["FRMRS","W_MRS_OFF","W_PROV_S","W_HYERES_S","W_LIGURE_C","W_LIGURE_E","W_GOA_OFF","ITGOA"],"distance_nm":263.28,"weather_nm":{"WZ_LION_COAST":33.17,"WZ_LIGURE":230.105},"reg_nm":{"RZ_MED_ECA":263.275,"RZ_NWMED_PSSA":263.275}}],"MEDW7_L3|libeccio":[{"option_id":"MEDW7_L3_libeccio_R1","label":"plus courte + optimale météo","path":["ITGOA","W_GOA_OFF","W_LIGURE_E","W_CAPRAIA_E","W_PIANOSA_E","W_GIGLIO_S","W_CVV_OFF","ITCVV"],"distance_nm":212.51,"weather_nm":{"WZ_LIGURE":107.448,"WZ_TYRRH_N":105.064},"reg_nm":{"RZ_MED_ECA":212.512,"RZ_NWMED_PSSA":179.592}},{"option_id":"MEDW7_L3_libeccio_R2","label":"alternative 1","path":["ITGOA","W_GOA_OFF","ITPFO","W_LIGURE_E","W_CAPRAIA_E","W_PIANOSA_E","W_GIGLIO_S","W_CVV_OFF","ITCVV"],"distance_nm":221.96,"weather_nm":{"WZ_LIGURE":116.894,"WZ_TYRRH_N":105.064},"reg_nm":{"RZ_MED_ECA":221.959,"RZ_NWMED_PSSA":189.039}},{"option_id":"MEDW7_L3_libeccio_R3","label":"alternative 2","path":["ITGOA","W_GOA_OFF","W_LIGURE_E","ITLIV","W_CAPRAIA_E","W_PIANOSA_E","W_GIGLIO_S","W_CVV_OFF","ITCVV"],"distance_nm":234.14,"weather_nm":{"WZ_LIGURE":82.814,"WZ_OPEN":38.389,"WZ_TYRRH_N":112.933},"reg_nm":{"RZ_MED_ECA":234.136,"RZ_NWMED_PSSA":201.216}},{"option_id":"MEDW7_L3_libeccio_R4","label":"alternative 3","path":["ITGOA","W_GOA_OFF","ITPFO","W_LIGURE_E","ITLIV","W_CAPRAIA_E","W_PIANOSA_E","W_GIGLIO_S","W_CVV_OFF","ITCVV"],"distance_nm":243.58,"weather_nm":{"WZ_LIGURE":92.261,"WZ_OPEN":38.389,"WZ_TYRRH_N":112.933},"reg_nm":{"RZ_MED_ECA":243.583,"RZ_NWMED_PSSA":210.663}}],"MEDW7_L4|libeccio":[{"option_id":"MEDW7_L4_libeccio_R1","label":"plus courte + optimale météo","path":["ITCVV","W_CVV_OFF","W_ANZIO","W_PONZA_N","W_ISCHIA_S","W_NAP_OFF","ITNAP"],"distance_nm":164.07,"weather_nm":{"WZ_TYRRH_N":82.773,"WZ_OPEN":19.714,"WZ_TYRRH_S":61.586},"reg_nm":{"RZ_MED_ECA":164.073}},{"option_id":"MEDW7_L4_libeccio_R2","label":"alternative 1","path":["ITCVV","W_CVV_OFF","W_ANZIO","W_PONZA_W","W_ISCHIA_S","W_NAP_OFF","ITNAP"],"distance_nm":173.14,"weather_nm":{"WZ_TYRRH_N":80.129,"WZ_TYRRH_S":93.014},"reg_nm":{"RZ_MED_ECA":173.142}},{"option_id":"MEDW7_L4_libeccio_R3","label":"alternative 2","path":["ITCVV","W_CVV_OFF","W_TYRRH_N","W_PONZA_W","W_ISCHIA_S","W_NAP_OFF","ITNAP"],"distance_nm":214.34,"weather_nm":{"WZ_TYRRH_N":114.486,"WZ_TYRRH_S":99.859},"reg_nm":{"RZ_MED_ECA":214.344}},{"option_id":"MEDW7_L4_libeccio_R4","label":"alternative 3","path":["ITCVV","W_CVV_OFF","W_ANZIO","W_PONZA_W","W_TYRRH_C","W_ISCHIA_S","W_NAP_OFF","ITNAP"],"distance_nm":233.9,"weather_nm":{"WZ_TYRRH_N":80.129,"WZ_TYRRH_S":153.768},"reg_nm":{"RZ_MED_ECA":233.897}}],"MEDW7_L5|libeccio":[{"option_id":"MEDW7_L5_libeccio_R1","label":"plus courte","path":["ITNAP","W_NAP_OFF","W_ISCHIA_S","W_PONZA_W","W_BONIF_E","W_BONIF_C","W_BONIF_W","W_SARD_NW","W_BALEAR_E","W_MALL_SE","W_CABRERA_W","W_PMI_OFF","ESPMI"],"distance_nm":608.99,"weather_nm":{"WZ_TYRRH_S":122.851,"WZ_TYRRH_N":90.594,"WZ_BONIF":87.796,"WZ_SARD_W":218.649,"WZ_BALEAR":89.101},"reg_nm":{"RZ_MED_ECA":608.99,"RZ_NWMED_PSSA":93.725,"RZ_BONIF":32.583}},{"option_id":"MEDW7_L5_libeccio_R2","label":"alternative 2","path":["ITNAP","W_NAP_OFF","W_ISCHIA_S","W_TYRRH_C","W_TYRRH_SW","W_SARD_SE","W_SARD_S","W_SARD_SW","W_MALL_SE","W_CABRERA_W","W_PMI_OFF","ESPMI"],"distance_nm":615.25,"weather_nm":{"WZ_TYRRH_S":248.863,"WZ_SARD_W":286.067,"WZ_BALEAR":80.325},"reg_nm":{"RZ_MED_ECA":615.254}}],"MEDW7_L6|libeccio":[{"option_id":"MEDW7_L6_libeccio_R1","label":"plus courte + optimale météo","path":["ESPMI","W_PMI_OFF","W_FIGUERA_S","W_DRAGONERA_W","W_BCN_OFF","ESBCN"],"distance_nm":148.59,"weather_nm":{"WZ_BALEAR":148.593},"reg_nm":{"RZ_MED_ECA":148.593,"RZ_NWMED_PSSA":122.562}},{"option_id":"MEDW7_L6_libeccio_R2","label":"alternative 1","path":["ESPMI","W_PMI_OFF","W_CABRERA_W","W_MALL_SE","W_BALEAR_E","W_LION_C","W_BCN_OFF","ESBCN"],"distance_nm":395.63,"weather_nm":{"WZ_BALEAR":117.105,"WZ_SARD_W":137.186,"WZ_LION_OFF":91.553,"WZ_LION_COAST":31.863,"WZ_OPEN":17.923},"reg_nm":{"RZ_MED_ECA":395.63,"RZ_NWMED_PSSA":162.379}},{"option_id":"MEDW7_L6_libeccio_R3","label":"alternative 3","path":["ESPMI","W_PMI_OFF","W_CABRERA_W","W_MALL_SE","W_BALEAR_E","W_LION_C","W_LION_N","W_LION_W","W_CREUS","W_COSTA_BRAVA","W_BCN_OFF","ESBCN"],"distance_nm":513.56,"weather_nm":{"WZ_BALEAR":117.129,"WZ_SARD_W":137.186,"WZ_LION_OFF":86.267,"WZ_LION_COAST":155.02,"WZ_OPEN":17.953},"reg_nm":{"RZ_MED_ECA":513.556,"RZ_NWMED_PSSA":280.305}}],"RIVIERA5_L1|libeccio":[{"option_id":"RIVIERA5_L1_libeccio_R1","label":"plus courte + optimale météo","path":["ESBCN","W_BCN_OFF","W_LION_C","W_MRS_OFF","W_PROV_S","W_HYERES_S","W_AZUR","FRVLF"],"distance_nm":318.07,"weather_nm":{"WZ_BALEAR":28.004,"WZ_OPEN":17.923,"WZ_LION_OFF":73.309,"WZ_LION_COAST":84.175,"WZ_LIGURE":114.657},"reg_nm":{"RZ_MED_ECA":318.068,"RZ_NWMED_PSSA":318.068}},{"option_id":"RIVIERA5_L1_libeccio_R2","label":"alternative 2","path":["ESBCN","W_BCN_OFF","W_LION_C","W_LION_N","W_MRS_OFF","W_PROV_S","W_HYERES_S","W_AZUR","FRVLF"],"distance_nm":339.31,"weather_nm":{"WZ_BALEAR":28.004,"WZ_OPEN":17.923,"WZ_LION_OFF":67.399,"WZ_LION_COAST":111.322,"WZ_LIGURE":114.657},"reg_nm":{"RZ_MED_ECA":339.305,"RZ_NWMED_PSSA":339.305}}],"RIVIERA5_L2|libeccio":[{"option_id":"RIVIERA5_L2_libeccio_R1","label":"plus courte + optimale météo","path":["FRVLF","W_AZUR","W_SANREMO","W_GOA_OFF","ITPFO"],"distance_nm":134.7,"weather_nm":{"WZ_LIGURE":134.698},"reg_nm":{"RZ_MED_ECA":134.698,"RZ_NWMED_PSSA":134.698}},{"option_id":"RIVIERA5_L2_libeccio_R2","label":"alternative 1","path":["FRVLF","W_AZUR","W_LIGURE_C","W_GOA_OFF","ITPFO"],"distance_nm":143.65,"weather_nm":{"WZ_LIGURE":143.654},"reg_nm":{"RZ_MED_ECA":143.654,"RZ_NWMED_PSSA":143.654}},{"option_id":"RIVIERA5_L2_libeccio_R3","label":"alternative 2","path":["FRVLF","W_AZUR","W_LIGURE_C","W_LIGURE_E","ITPFO"],"distance_nm":155.14,"weather_nm":{"WZ_LIGURE":155.136},"reg_nm":{"RZ_MED_ECA":155.136,"RZ_NWMED_PSSA":155.136}},{"option_id":"RIVIERA5_L2_libeccio_R4","label":"alternative 3","path":["FRVLF","W_AZUR","W_SANREMO","W_GOA_OFF","W_LIGURE_E","ITPFO"],"distance_nm":176.0,"weather_nm":{"WZ_LIGURE":176.001},"reg_nm":{"RZ_MED_ECA":176.001,"RZ_NWMED_PSSA":176.001}}],"RIVIERA5_L3|libeccio":[{"option_id":"RIVIERA5_L3_libeccio_R1","label":"plus courte + optimale météo","path":["ITPFO","W_LIGURE_E","ITLIV"],"distance_nm":69.72,"weather_nm":{"WZ_LIGURE":54.938,"WZ_OPEN":14.782},"reg_nm":{"RZ_MED_ECA":69.72,"RZ_NWMED_PSSA":69.72}},{"option_id":"RIVIERA5_L3_libeccio_R2","label":"alternative 1","path":["ITPFO","W_GOA_OFF","W_LIGURE_E","ITLIV"],"distance_nm":91.8,"weather_nm":{"WZ_LIGURE":77.02,"WZ_OPEN":14.782},"reg_nm":{"RZ_MED_ECA":91.802,"RZ_NWMED_PSSA":91.802}},{"option_id":"RIVIERA5_L3_libeccio_R3","label":"alternative 2","path":["ITPFO","W_LIGURE_E","W_CAPRAIA_E","ITLIV"],"distance_nm":120.88,"weather_nm":{"WZ_LIGURE":89.408,"WZ_TYRRH_N":7.869,"WZ_OPEN":23.607},"reg_nm":{"RZ_MED_ECA":120.884,"RZ_NWMED_PSSA":120.884}},{"option_id":"RIVIERA5_L3_libeccio_R4","label":"alternative 3","path":["ITPFO","W_GOA_OFF","W_LIGURE_E","W_CAPRAIA_E","ITLIV"],"distance_nm":142.97,"weather_nm":{"WZ_LIGURE":111.49,"WZ_TYRRH_N":7.869,"WZ_OPEN":23.607},"reg_nm":{"RZ_MED_ECA":142.967,"RZ_NWMED_PSSA":142.967}}],"RIVIERA5_L4|libeccio":[{"option_id":"RIVIERA5_L4_libeccio_R1","label":"plus courte + optimale météo","path":["ITLIV","W_LIGURE_E","W_LIGURE_C","W_AJA_OFF","FRAJA"],"distance_nm":210.23,"weather_nm":{"WZ_OPEN":84.714,"WZ_LIGURE":125.52},"reg_nm":{"RZ_MED_ECA":210.234,"RZ_NWMED_PSSA":210.234}},{"option_id":"RIVIERA5_L4_libeccio_R2","label":"alternative 1","path":["ITLIV","W_LIGURE_E","W_GOA_OFF","W_LIGURE_C","W_AJA_OFF","FRAJA"],"distance_nm":240.06,"weather_nm":{"WZ_OPEN":84.714,"WZ_LIGURE":155.341},"reg_nm":{"RZ_MED_ECA":240.055,"RZ_NWMED_PSSA":240.055}},{"option_id":"RIVIERA5_L4_libeccio_R3","label":"alternative 2","path":["ITLIV","W_LIGURE_E","ITPFO","W_GOA_OFF","W_LIGURE_C","W_AJA_OFF","FRAJA"],"distance_nm":249.5,"weather_nm":{"WZ_OPEN":84.714,"WZ_LIGURE":164.788},"reg_nm":{"RZ_MED_ECA":249.502,"RZ_NWMED_PSSA":249.502}},{"option_id":"RIVIERA5_L4_libeccio_R4","label":"alternative 3","path":["ITLIV","W_CAPRAIA_E","W_LIGURE_E","W_LIGURE_C","W_AJA_OFF","FRAJA"],"distance_nm":261.4,"weather_nm":{"WZ_OPEN":93.54,"WZ_TYRRH_N":7.869,"WZ_LIGURE":159.99},"reg_nm":{"RZ_MED_ECA":261.398,"RZ_NWMED_PSSA":261.398}}],"RIVIERA5_L5|libeccio":[{"option_id":"RIVIERA5_L5_libeccio_R1","label":"plus courte","path":["FRAJA","W_AJA_OFF","W_HYERES_S","W_PROV_S","W_MRS_OFF","W_LION_C","W_BCN_OFF","ESBCN"],"distance_nm":367.24,"weather_nm":{"WZ_OPEN":107.875,"WZ_LION_OFF":97.217,"WZ_LIGURE":49.964,"WZ_LION_COAST":84.175,"WZ_BALEAR":28.004},"reg_nm":{"RZ_MED_ECA":367.235,"RZ_NWMED_PSSA":367.235}}],"MEDW7_L1|mistral":[{"option_id":"MEDW7_L1_mistral_R1","label":"plus courte","path":["ESBCN","W_BCN_OFF","W_LION_C","W_MRS_OFF","FRMRS"],"distance_nm":195.04,"weather_nm":{"WZ_BALEAR":28.004,"WZ_OPEN":17.923,"WZ_LION_OFF":73.309,"WZ_LION_COAST":75.799},"reg_nm":{"RZ_MED_ECA":195.035,"RZ_NWMED_PSSA":195.035}},{"option_id":"MEDW7_L1_mistral_R2","label":"alternative 2","path":["ESBCN","W_BCN_OFF","W_LION_C","W_LION_N","W_MRS_OFF","FRMRS"],"distance_nm":216.27,"weather_nm":{"WZ_BALEAR":28.004,"WZ_OPEN":17.923,"WZ_LION_OFF":67.399,"WZ_LION_COAST":102.946},"reg_nm":{"RZ_MED_ECA":216.272,"RZ_NWMED_PSSA":216.272}},{"option_id":"MEDW7_L1_mistral_R3","label":"optimale météo","path":["ESBCN","W_BCN_OFF","W_COSTA_BRAVA","W_CREUS","W_LION_W","W_LION_N","W_MRS_OFF","FRMRS"],"distance_nm":225.77,"weather_nm":{"WZ_BALEAR":28.028,"WZ_OPEN":17.953,"WZ_LION_OFF":0.997,"WZ_LION_COAST":178.788},"reg_nm":{"RZ_MED_ECA":225.767,"RZ_NWMED_PSSA":225.767}}],"MEDW7_L2|mistral":[{"option_id":"MEDW7_L2_mistral_R1","label":"plus courte + optimale météo","path":["FRMRS","W_MRS_OFF","W_PROV_S","W_HYERES_S","W_AZUR","W_SANREMO","W_GOA_OFF","ITGOA"],"distance_nm":222.25,"weather_nm":{"WZ_LION_COAST":33.17,"WZ_LIGURE":189.081},"reg_nm":{"RZ_MED_ECA":222.251,"RZ_NWMED_PSSA":222.251}},{"option_id":"MEDW7_L2_mistral_R2","label":"alternative 1","path":["FRMRS","W_MRS_OFF","W_PROV_S","W_HYERES_S","W_LIGURE_C","W_GOA_OFF","ITGOA"],"distance_nm":229.71,"weather_nm":{"WZ_LION_COAST":33.17,"WZ_LIGURE":196.541},"reg_nm":{"RZ_MED_ECA":229.711,"RZ_NWMED_PSSA":229.711}},{"option_id":"MEDW7_L2_mistral_R3","label":"alternative 3","path":["FRMRS","W_MRS_OFF","W_PROV_S","W_HYERES_S","W_LIGURE_C","W_LIGURE_E","W_GOA_OFF","ITGOA"],"distance_nm":263.28,"weather_nm":{"WZ_LION_COAST":33.17,"WZ_LIGURE":230.105},"reg_nm":{"RZ_MED_ECA":263.275,"RZ_NWMED_PSSA":263.275}}],"MEDW7_L3|mistral":[{"option_id":"MEDW7_L3_mistral_R1","label":"plus courte + optimale météo","path":["ITGOA","W_GOA_OFF","W_LIGURE_E","W_CAPRAIA_E","W_PIANOSA_E","W_GIGLIO_S","W_CVV_OFF","ITCVV"],"distance_nm":212.51,"weather_nm":{"WZ_LIGURE":107.448,"WZ_TYRRH_N":105.064},"reg_nm":{"RZ_MED_ECA":212.512,"RZ_NWMED_PSSA":179.592}},{"option_id":"MEDW7_L3_mistral_R2","label":"alternative 1","path":["ITGOA","W_GOA_OFF","ITPFO","W_LIGURE_E","W_CAPRAIA_E","W_PIANOSA_E","W_GIGLIO_S","W_CVV_OFF","ITCVV"],"distance_nm":221.96,"weather_nm":{"WZ_LIGURE":116.894,"WZ_TYRRH_N":105.064},"reg_nm":{"RZ_MED_ECA":221.959,"RZ_NWMED_PSSA":189.039}},{"option_id":"MEDW7_L3_mistral_R3","label":"alternative 2","path":["ITGOA","W_GOA_OFF","W_LIGURE_E","ITLIV","W_CAPRAIA_E","W_PIANOSA_E","W_GIGLIO_S","W_CVV_OFF","ITCVV"],"distance_nm":234.14,"weather_nm":{"WZ_LIGURE":82.814,"WZ_OPEN":38.389,"WZ_TYRRH_N":112.933},"reg_nm":{"RZ_MED_ECA":234.136,"RZ_NWMED_PSSA":201.216}},{"option_id":"MEDW7_L3_mistral_R4","label":"alternative 3","path":["ITGOA","W_GOA_OFF","ITPFO","W_LIGURE_E","ITLIV","W_CAPRAIA_E","W_PIANOSA_E","W_GIGLIO_S","W_CVV_OFF","ITCVV"],"distance_nm":243.58,"weather_nm":{"WZ_LIGURE":92.261,"WZ_OPEN":38.389,"WZ_TYRRH_N":112.933},"reg_nm":{"RZ_MED_ECA":243.583,"RZ_NWMED_PSSA":210.663}}],"MEDW7_L4|mistral":[{"option_id":"MEDW7_L4_mistral_R1","label":"plus courte + optimale météo","path":["ITCVV","W_CVV_OFF","W_ANZIO","W_PONZA_N","W_ISCHIA_S","W_NAP_OFF","ITNAP"],"distance_nm":164.07,"weather_nm":{"WZ_TYRRH_N":82.773,"WZ_OPEN":19.714,"WZ_TYRRH_S":61.586},"reg_nm":{"RZ_MED_ECA":164.073}},{"option_id":"MEDW7_L4_mistral_R2","label":"alternative 1","path":["ITCVV","W_CVV_OFF","W_ANZIO","W_PONZA_W","W_ISCHIA_S","W_NAP_OFF","ITNAP"],"distance_nm":173.14,"weather_nm":{"WZ_TYRRH_N":80.129,"WZ_TYRRH_S":93.014},"reg_nm":{"RZ_MED_ECA":173.142}},{"option_id":"MEDW7_L4_mistral_R3","label":"alternative 2","path":["ITCVV","W_CVV_OFF","W_TYRRH_N","W_PONZA_W","W_ISCHIA_S","W_NAP_OFF","ITNAP"],"distance_nm":214.34,"weather_nm":{"WZ_TYRRH_N":114.486,"WZ_TYRRH_S":99.859},"reg_nm":{"RZ_MED_ECA":214.344}},{"option_id":"MEDW7_L4_mistral_R4","label":"alternative 3","path":["ITCVV","W_CVV_OFF","W_ANZIO","W_PONZA_W","W_TYRRH_C","W_ISCHIA_S","W_NAP_OFF","ITNAP"],"distance_nm":233.9,"weather_nm":{"WZ_TYRRH_N":80.129,"WZ_TYRRH_S":153.768},"reg_nm":{"RZ_MED_ECA":233.897}}],"MEDW7_L5|mistral":[{"option_id":"MEDW7_L5_mistral_R1","label":"plus courte + optimale météo","path":["ITNAP","W_NAP_OFF","W_ISCHIA_S","W_PONZA_W","W_BONIF_E","W_BONIF_C","W_BONIF_W","W_SARD_NW","W_BALEAR_E","W_MALL_SE","W_CABRERA_W","W_PMI_OFF","ESPMI"],"distance_nm":608.99,"weather_nm":{"WZ_TYRRH_S":122.851,"WZ_TYRRH_N":90.594,"WZ_BONIF":87.796,"WZ_SARD_W":218.649,"WZ_BALEAR":89.101},"reg_nm":{"RZ_MED_ECA":608.99,"RZ_NWMED_PSSA":93.725,"RZ_BONIF":32.583}},{"option_id":"MEDW7_L5_mistral_R2","label":"alternative 2","path":["ITNAP","W_NAP_OFF","W_ISCHIA_S","W_TYRRH_C","W_TYRRH_SW","W_SARD_SE","W_SARD_S","W_SARD_SW","W_MALL_SE","W_CABRERA_W","W_PMI_OFF","ESPMI"],"distance_nm":615.25,"weather_nm":{"WZ_TYRRH_S":248.863,"WZ_SARD_W":286.067,"WZ_BALEAR":80.325},"reg_nm":{"RZ_MED_ECA":615.254}}],"MEDW7_L6|mistral":[{"option_id":"MEDW7_L6_mistral_R1","label":"plus courte + optimale météo","path":["ESPMI","W_PMI_OFF","W_FIGUERA_S","W_DRAGONERA_W","W_BCN_OFF","ESBCN"],"distance_nm":148.59,"weather_nm":{"WZ_BALEAR":148.593},"reg_nm":{"RZ_MED_ECA":148.593,"RZ_NWMED_PSSA":122.562}},{"option_id":"MEDW7_L6_mistral_R2","label":"alternative 1","path":["ESPMI","W_PMI_OFF","W_CABRERA_W","W_MALL_SE","W_BALEAR_E","W_LION_C","W_BCN_OFF","ESBCN"],"distance_nm":395.63,"weather_nm":{"WZ_BALEAR":117.105,"WZ_SARD_W":137.186,"WZ_LION_OFF":91.553,"WZ_LION_COAST":31.863,"WZ_OPEN":17.923},"reg_nm":{"RZ_MED_ECA":395.63,"RZ_NWMED_PSSA":162.379}},{"option_id":"MEDW7_L6_mistral_R3","label":"alternative 3","path":["ESPMI","W_PMI_OFF","W_CABRERA_W","W_MALL_SE","W_BALEAR_E","W_LION_C","W_LION_N","W_LION_W","W_CREUS","W_COSTA_BRAVA","W_BCN_OFF","ESBCN"],"distance_nm":513.56,"weather_nm":{"WZ_BALEAR":117.129,"WZ_SARD_W":137.186,"WZ_LION_OFF":86.267,"WZ_LION_COAST":155.02,"WZ_OPEN":17.953},"reg_nm":{"RZ_MED_ECA":513.556,"RZ_NWMED_PSSA":280.305}}],"RIVIERA5_L1|mistral":[{"option_id":"RIVIERA5_L1_mistral_R1","label":"plus courte","path":["ESBCN","W_BCN_OFF","W_LION_C","W_MRS_OFF","W_PROV_S","W_HYERES_S","W_AZUR","FRVLF"],"distance_nm":318.07,"weather_nm":{"WZ_BALEAR":28.004,"WZ_OPEN":17.923,"WZ_LION_OFF":73.309,"WZ_LION_COAST":84.175,"WZ_LIGURE":114.657},"reg_nm":{"RZ_MED_ECA":318.068,"RZ_NWMED_PSSA":318.068}},{"option_id":"RIVIERA5_L1_mistral_R2","label":"alternative 2","path":["ESBCN","W_BCN_OFF","W_LION_C","W_LION_N","W_MRS_OFF","W_PROV_S","W_HYERES_S","W_AZUR","FRVLF"],"distance_nm":339.31,"weather_nm":{"WZ_BALEAR":28.004,"WZ_OPEN":17.923,"WZ_LION_OFF":67.399,"WZ_LION_COAST":111.322,"WZ_LIGURE":114.657},"reg_nm":{"RZ_MED_ECA":339.305,"RZ_NWMED_PSSA":339.305}},{"option_id":"RIVIERA5_L1_mistral_R3","label":"optimale météo","path":["ESBCN","W_BCN_OFF","W_COSTA_BRAVA","W_CREUS","W_LION_W","W_LION_N","W_MRS_OFF","W_PROV_S","W_HYERES_S","W_AZUR","FRVLF"],"distance_nm":348.8,"weather_nm":{"WZ_BALEAR":28.028,"WZ_OPEN":17.953,"WZ_LION_OFF":0.997,"WZ_LION_COAST":187.164,"WZ_LIGURE":114.657},"reg_nm":{"RZ_MED_ECA":348.8,"RZ_NWMED_PSSA":348.8}}],"RIVIERA5_L2|mistral":[{"option_id":"RIVIERA5_L2_mistral_R1","label":"plus courte + optimale météo","path":["FRVLF","W_AZUR","W_SANREMO","W_GOA_OFF","ITPFO"],"distance_nm":134.7,"weather_nm":{"WZ_LIGURE":134.698},"reg_nm":{"RZ_MED_ECA":134.698,"RZ_NWMED_PSSA":134.698}},{"option_id":"RIVIERA5_L2_mistral_R2","label":"alternative 1","path":["FRVLF","W_AZUR","W_LIGURE_C","W_GOA_OFF","ITPFO"],"distance_nm":143.65,"weather_nm":{"WZ_LIGURE":143.654},"reg_nm":{"RZ_MED_ECA":143.654,"RZ_NWMED_PSSA":143.654}},{"option_id":"RIVIERA5_L2_mistral_R3","label":"alternative 2","path":["FRVLF","W_AZUR","W_LIGURE_C","W_LIGURE_E","ITPFO"],"distance_nm":155.14,"weather_nm":{"WZ_LIGURE":155.136},"reg_nm":{"RZ_MED_ECA":155.136,"RZ_NWMED_PSSA":155.136}},{"option_id":"RIVIERA5_L2_mistral_R4","label":"alternative 3","path":["FRVLF","W_AZUR","W_SANREMO","W_GOA_OFF","W_LIGURE_E","ITPFO"],"distance_nm":176.0,"weather_nm":{"WZ_LIGURE":176.001},"reg_nm":{"RZ_MED_ECA":176.001,"RZ_NWMED_PSSA":176.001}}],"RIVIERA5_L3|mistral":[{"option_id":"RIVIERA5_L3_mistral_R1","label":"plus courte + optimale météo","path":["ITPFO","W_LIGURE_E","ITLIV"],"distance_nm":69.72,"weather_nm":{"WZ_LIGURE":54.938,"WZ_OPEN":14.782},"reg_nm":{"RZ_MED_ECA":69.72,"RZ_NWMED_PSSA":69.72}},{"option_id":"RIVIERA5_L3_mistral_R2","label":"alternative 1","path":["ITPFO","W_GOA_OFF","W_LIGURE_E","ITLIV"],"distance_nm":91.8,"weather_nm":{"WZ_LIGURE":77.02,"WZ_OPEN":14.782},"reg_nm":{"RZ_MED_ECA":91.802,"RZ_NWMED_PSSA":91.802}},{"option_id":"RIVIERA5_L3_mistral_R3","label":"alternative 2","path":["ITPFO","W_LIGURE_E","W_CAPRAIA_E","ITLIV"],"distance_nm":120.88,"weather_nm":{"WZ_LIGURE":89.408,"WZ_TYRRH_N":7.869,"WZ_OPEN":23.607},"reg_nm":{"RZ_MED_ECA":120.884,"RZ_NWMED_PSSA":120.884}},{"option_id":"RIVIERA5_L3_mistral_R4","label":"alternative 3","path":["ITPFO","W_GOA_OFF","W_LIGURE_E","W_CAPRAIA_E","ITLIV"],"distance_nm":142.97,"weather_nm":{"WZ_LIGURE":111.49,"WZ_TYRRH_N":7.869,"WZ_OPEN":23.607},"reg_nm":{"RZ_MED_ECA":142.967,"RZ_NWMED_PSSA":142.967}}],"RIVIERA5_L4|mistral":[{"option_id":"RIVIERA5_L4_mistral_R1","label":"plus courte + optimale météo","path":["ITLIV","W_LIGURE_E","W_LIGURE_C","W_AJA_OFF","FRAJA"],"distance_nm":210.23,"weather_nm":{"WZ_OPEN":84.714,"WZ_LIGURE":125.52},"reg_nm":{"RZ_MED_ECA":210.234,"RZ_NWMED_PSSA":210.234}},{"option_id":"RIVIERA5_L4_mistral_R2","label":"alternative 1","path":["ITLIV","W_LIGURE_E","W_GOA_OFF","W_LIGURE_C","W_AJA_OFF","FRAJA"],"distance_nm":240.06,"weather_nm":{"WZ_OPEN":84.714,"WZ_LIGURE":155.341},"reg_nm":{"RZ_MED_ECA":240.055,"RZ_NWMED_PSSA":240.055}},{"option_id":"RIVIERA5_L4_mistral_R3","label":"alternative 2","path":["ITLIV","W_LIGURE_E","ITPFO","W_GOA_OFF","W_LIGURE_C","W_AJA_OFF","FRAJA"],"distance_nm":249.5,"weather_nm":{"WZ_OPEN":84.714,"WZ_LIGURE":164.788},"reg_nm":{"RZ_MED_ECA":249.502,"RZ_NWMED_PSSA":249.502}},{"option_id":"RIVIERA5_L4_mistral_R4","label":"alternative 3","path":["ITLIV","W_CAPRAIA_E","W_LIGURE_E","W_LIGURE_C","W_AJA_OFF","FRAJA"],"distance_nm":261.4,"weather_nm":{"WZ_OPEN":93.54,"WZ_TYRRH_N":7.869,"WZ_LIGURE":159.99},"reg_nm":{"RZ_MED_ECA":261.398,"RZ_NWMED_PSSA":261.398}}],"RIVIERA5_L5|mistral":[{"option_id":"RIVIERA5_L5_mistral_R1","label":"plus courte","path":["FRAJA","W_AJA_OFF","W_HYERES_S","W_PROV_S","W_MRS_OFF","W_LION_C","W_BCN_OFF","ESBCN"],"distance_nm":367.24,"weather_nm":{"WZ_OPEN":107.875,"WZ_LION_OFF":97.217,"WZ_LIGURE":49.964,"WZ_LION_COAST":84.175,"WZ_BALEAR":28.004},"reg_nm":{"RZ_MED_ECA":367.235,"RZ_NWMED_PSSA":367.235}},{"option_id":"RIVIERA5_L5_mistral_R2","label":"optimale météo","path":["FRAJA","W_AJA_OFF","W_HYERES_S","W_PROV_S","W_MRS_OFF","W_LION_N","W_LION_W","W_CREUS","W_COSTA_BRAVA","W_BCN_OFF","ESBCN"],"distance_nm":397.97,"weather_nm":{"WZ_OPEN":107.905,"WZ_LION_OFF":24.906,"WZ_LIGURE":49.964,"WZ_LION_COAST":187.164,"WZ_BALEAR":28.028},"reg_nm":{"RZ_MED_ECA":397.967,"RZ_NWMED_PSSA":397.967}}]}};</script>
+<script>/* Traits de côte SIMPLIFIÉS (lat, lon) pour l'affichage uniquement – précision ~5 km. */
+window.COAST = {
+  continent: [[37.0,-1.5],[38.34,-0.48],[38.73,0.23],[39.47,-0.32],[39.98,0.02],[40.36,0.40],[40.72,0.87],[41.11,1.25],[41.37,2.17],[41.67,2.79],[41.85,3.13],[42.32,3.32],[42.52,3.11],[42.9,3.05],[43.39,3.7],[43.53,4.15],[43.35,4.55],[43.4,4.9],[43.3,5.36],[43.2,5.53],[43.08,5.93],[43.03,6.15],[43.1,6.4],[43.2,6.68],[43.42,6.77],[43.53,7.03],[43.56,7.13],[43.69,7.27],[43.73,7.43],[43.77,7.51],[43.81,7.78],[43.88,8.03],[44.05,8.22],[44.3,8.48],[44.41,8.93],[44.3,9.22],[44.27,9.4],[44.07,9.85],[43.87,10.24],[43.55,10.3],[42.93,10.5],[42.92,10.75],[42.7,10.98],[42.4,11.15],[42.09,11.79],[41.73,12.28],[41.44,12.63],[41.22,13.07],[41.28,13.25],[41.21,13.57],[41.02,13.93],[40.85,14.05],[40.82,14.12],[40.84,14.26],[40.75,14.45],[40.63,14.37],[40.57,14.33],[40.63,14.6],[40.68,14.77],[40.35,14.99],[40.25,14.9],[40.03,15.27],[40.07,15.63],[39.81,15.79],[38.9,16.2],[38.0,15.65],[37.0,15.9],[37.0,16.6],[46.5,16.6],[46.5,-1.5]],
+  sicile: [[38.02,12.5],[38.18,12.73],[38.13,13.36],[38.04,14.02],[38.16,14.74],[38.26,15.24],[38.27,15.62],[37.0,15.3],[37.0,12.4]],
+  ibiza: [[39.1,1.35],[38.95,1.6],[38.85,1.4],[38.98,1.2]]
+};
+</script>
+<script>/* Moteur d'optimisation du dashboard web – portage JavaScript du modèle Python.
+ * Physique : identique à src/maritime/physics.py.
+ * Résolution : programmation dynamique EXACTE sur la grille de vitesses (une
+ * route + une vitesse par étape). L'état est l'heure de départ du port ; la
+ * politique d'accostage « au plus tôt » est optimale (voir verification.py).
+ * Ponctualité prioritaire : on minimise lexicographiquement (retard, objectif).
+ */
+(function (root) {
+  'use strict';
+  const OBJ = ['cost', 'co2', 'disc', 'risk'];
+
+  function perf(s) {
+    const wf = hs => 1 + s.c_added_resistance * hs * hs;
+    const prop = (v, hs) => s.p_prop_ref_mw * Math.pow(v / s.v_ref_kn, 3) * wf(hs);
+    return {
+      wf, prop,
+      vmax: hs => s.v_ref_kn * Math.cbrt(s.p_prop_max_mw / (s.p_prop_ref_mw * wf(hs))),
+      rate: (v, hs) => (prop(v, hs) + s.p_hotel_mw) * s.sfoc_t_per_mwh,
+      hotel: () => s.p_hotel_mw * s.sfoc_t_per_mwh,
+      perNm: (v, hs) => (prop(v, hs) + s.p_hotel_mw) * s.sfoc_t_per_mwh / v,
+      vEco: hs => Math.cbrt(s.p_hotel_mw * Math.pow(s.v_ref_kn, 3) / (2 * s.p_prop_ref_mw * wf(hs || 0)))
+    };
+  }
+
+  function evaluate(ship, P, opt, hs, v, cfg) {
+    for (const z in opt.weather_nm) if (opt.weather_nm[z] > 0 && hs[z] > ship.hs_limit_m)
+      return { ok: false, why: `Hs ${hs[z]} m > limite ${ship.hs_limit_m} m (${z})`, zone: z };
+    for (const z in opt.weather_nm) if (opt.weather_nm[z] > 0 && v > P.vmax(hs[z]) + 1e-9)
+      return { ok: false, why: `${v} nd > vitesse atteignable ${P.vmax(hs[z]).toFixed(1)} nd (${z})` };
+    const pssaNm = opt.reg_nm.RZ_NWMED_PSSA || 0;
+    if (cfg.pssaSpeed != null && cfg.pssaMode === 'hard' && pssaNm > 0 && v > cfg.pssaSpeed + 1e-9)
+      return { ok: false, why: `${v} nd > ${cfg.pssaSpeed} nd en PSSA (mode strict)` };
+    let fuel = 0, disc = 0, risk = 0, covered = 0;
+    for (const z in opt.weather_nm) {
+      const nm = opt.weather_nm[z], h = hs[z];
+      covered += nm;
+      fuel += P.rate(v, h) * nm / v;
+      disc += ship.pax * (nm / v) * Math.pow(Math.max(0, h - cfg.comfortThr), 2);
+      risk += nm * Math.pow(Math.max(0, h - cfg.riskThr), 2);
+    }
+    if (opt.distance_nm - covered > 0.5) fuel += P.rate(v, 1.0) * (opt.distance_nm - covered) / v;
+    risk += cfg.straitWeight * (opt.reg_nm.RZ_BONIF || 0);
+    if (cfg.pssaSpeed != null && v > cfg.pssaSpeed && pssaNm) risk += pssaNm * (v - cfg.pssaSpeed) / cfg.pssaSpeed;
+    return { ok: true, time: opt.distance_nm / v, fuel, disc, risk };
+  }
+
+  /* Construit le problème : colonnes faisables par étape, paramètres économiques, alertes de conformité. */
+  function build(D, shipId, routeId, weather, econIn) {
+    const e = econIn || D.economics;
+    const ship = D.ships.find(s => s.ship_id === shipId);
+    const route = D.routes.find(r => r.route_id === routeId);
+    const ports = Object.fromEntries(D.ports.map(p => [p.port_id, p]));
+    const regs = Object.fromEntries((D.regulations[shipId] || []).map(g => [g.reg_id, g]));
+    const compat = new Set(D.compatible[shipId]);
+    const fuel = e.fuel[ship.fuel_type];
+    const scrub = String(ship.scrubber) === 'true';
+    const P = perf(ship);
+    const hs = Object.fromEntries(D.weather_zones.map(z => [z.zone_id, z.hs[weather]]));
+    const cfg = {
+      comfortThr: e.comfort_hs_threshold_m, riskThr: e.risk_hs_threshold_m,
+      pssaSpeed: regs.NWMED_PSSA_VSR ? Number(regs.NWMED_PSSA_VSR.speed_max_kn) : null,
+      pssaMode: e.pssa_speed_mode || 'soft',
+      straitWeight: regs.BONIF_STRAIT ? Number(regs.BONIF_STRAIT.risk_weight) : 0
+    };
+    const sp = e.speeds_kn, speeds = [];
+    for (let i = 0; i <= Math.round((sp.max - sp.min) / sp.step); i++) speeds.push(+(sp.min + i * sp.step).toFixed(3));
+    const alerts = [], log = [];
+    route.legs.forEach((l, i) => {
+      for (const side of (i === 0 ? ['from_port', 'to_port'] : ['to_port'])) {
+        if (!compat.has(l[side])) {
+          const p = ports[l[side]], why = [];
+          if (p.max_draft_m < ship.draft_m * 1.1) why.push(`tirant d'eau ${ship.draft_m} m (+10 %) > ${p.max_draft_m} m`);
+          if (p.max_length_m < ship.length_m) why.push(`longueur ${ship.length_m} m > ${p.max_length_m} m`);
+          alerts.push({ level: 'bloquant', cat: 'port', leg: l.leg_id, msg: `${p.name} inaccessible : ${why.join(', ')}` });
+        }
+      }
+    });
+    for (const rid of ['MARPOL_VI_ECA', 'EU_BERTH_SULPHUR']) if (regs[rid]) {
+      const lim = Number(regs[rid].sulphur_max_pct);
+      if (fuel.sulphur_pct > lim && !scrub) alerts.push({ level: 'bloquant', cat: 'soufre', leg: '*', msg: `${regs[rid].name} : ${ship.fuel_type} à ${fuel.sulphur_pct} % S sans scrubber` });
+      else if (fuel.sulphur_pct > lim) alerts.push({ level: 'info', cat: 'soufre', leg: '*', msg: `${regs[rid].name} : conforme par méthode équivalente (scrubber)` });
+    }
+    const legs = route.legs.map(l => {
+      const ets = regs.EU_ETS_MARITIME ? Number(ports[l.from_port].eu && ports[l.to_port].eu ? regs.EU_ETS_MARITIME.coverage_intra_eu : regs.EU_ETS_MARITIME.coverage_extra_eu) : 0;
+      const unit = fuel.price_eur_t + fuel.co2_factor * e.eua_price_eur_t * ets;
+      const opts = D.options[`${l.leg_id}|${weather}`] || [];
+      const cols = [];
+      opts.forEach((o, oi) => speeds.forEach(v => {
+        const ev = evaluate(ship, P, o, hs, v, cfg);
+        if (ev.ok) cols.push({ oi, v, time: ev.time, fuel: ev.fuel, disc: ev.disc, risk: ev.risk, cost: ev.fuel * unit, co2: ev.fuel * fuel.co2_factor });
+        else if (v === speeds[0]) log.push({ leg: l.leg_id, label: o.label, why: ev.why });
+      }));
+      if (!cols.length) alerts.push({ level: 'bloquant', cat: 'sécurité', leg: l.leg_id, msg: `Aucune route sûre : ${(log.filter(x => x.leg === l.leg_id)[0] || {}).why || 'aucune vitesse possible'}` });
+      return { ...l, open: +l.window_open_h, target: +l.window_close_h - (e.schedule_buffer_h || 0), stay: +l.stay_h, unit, opts, cols };
+    });
+    let berthFuel = 0, berthCost = 0;
+    route.legs.forEach(l => {
+      if (+l.stay_h > 0 && !ports[l.to_port].shore_power) {
+        const f = P.hotel() * l.stay_h; berthFuel += f; berthCost += f * (fuel.price_eur_t + fuel.co2_factor * e.eua_price_eur_t);
+      }
+    });
+    return { ship, route, weather, e, P, hs, cfg, legs, alerts, log, fuel, berthFuel, berthCost,
+             blocked: alerts.some(a => a.level === 'bloquant') };
+  }
+
+  /* DP exacte. score(vec) -> [primaire, départage] (linéaires) ; le retard est toujours prioritaire. */
+  /* Retard minimal L* : DP sur (heure, retard) avec dominance exacte (partir plus tôt n'augmente jamais le retard). */
+  function minLateness(pb) {
+    if (pb._L != null) return pb._L;
+    const lmax = pb.e.max_lateness_h;
+    let st = [{ t: 0, lat: 0 }];
+    for (const leg of pb.legs) {
+      const m = new Map();
+      for (const s of st) for (const c of leg.cols) {
+        const berth = Math.max(s.t + c.time, leg.open), late = Math.max(0, berth - leg.target);
+        if (late > lmax + 1e-9) continue;
+        const t = berth + leg.stay, lat = s.lat + late, key = Math.round(t * 1e6), cur = m.get(key);
+        if (!cur || lat < cur.lat) m.set(key, { t, lat });
+      }
+      const arr = [...m.values()].sort((a, b) => a.t - b.t), keep = [];
+      let best = Infinity;
+      for (const x of arr) if (x.lat < best - 1e-9) { keep.push(x); best = x.lat; }
+      st = keep;
+      if (!st.length) return (pb._L = Infinity);
+    }
+    return (pb._L = Math.min(...st.map(x => x.lat)));
+  }
+
+  function solve(pb, w) {
+    const e = pb.e, h = pb.P.hotel(), lmax = e.max_lateness_h, pen = e.lateness_penalty_eur_h;
+    const Lstar = minLateness(pb);
+    if (!isFinite(Lstar)) return null;
+    const lin = v => { let p = 0, t = 0; for (const k in w.p) p += w.p[k] * v[k]; for (const k in (w.t || {})) t += w.t[k] * v[k]; return [p, t]; };
+    let states = [{ t: 0, lat: 0, p: 0, q: 0, back: null }];
+    const layers = [];
+    for (const leg of pb.legs) {
+      const next = new Map();
+      states.forEach((s, si) => leg.cols.forEach((c, ci) => {
+        const arr = s.t + c.time, berth = Math.max(arr, leg.open), late = Math.max(0, berth - leg.target);
+        if (late > lmax + 1e-9 || s.lat + late > Lstar + 1e-7) return;   // ponctualité prioritaire : élagage exact
+        const wait = berth - arr, wf = wait * h;
+        const v = { cost: c.cost + wf * leg.unit + pen * late, co2: (c.fuel + wf) * pb.fuel.co2_factor, disc: c.disc, risk: c.risk };
+        const [p, q] = lin(v);
+        const cand = { t: berth + leg.stay, lat: s.lat + late, p: s.p + p, q: s.q + q, back: [si, ci, berth, wait, late, arr] };
+        const key = Math.round(cand.t * 1000);
+        const cur = next.get(key);
+        if (!cur || better(cand, cur)) next.set(key, cand);
+      }));
+      layers.push(states);
+      states = [...next.values()];
+      if (!states.length) return null;
+    }
+    let best = states[0];
+    for (const s of states) if (better(s, best)) best = s;
+    // reconstruction
+    const plan = []; let s = best;
+    for (let l = pb.legs.length - 1; l >= 0; l--) {
+      const [si, ci, berth, wait, late, arr] = s.back, leg = pb.legs[l], c = leg.cols[ci], o = leg.opts[c.oi];
+      plan.unshift({ leg, c, o, berth, wait, late, arr, dep: layers[l][si].t });
+      s = layers[l][si];
+    }
+    return kpis(pb, plan);
+  }
+  function better(a, b) {
+    if (a.lat < b.lat - 1e-7) return true; if (a.lat > b.lat + 1e-7) return false;
+    const tol = 1e-9 * Math.max(1, Math.abs(b.p));
+    if (a.p < b.p - tol) return true; if (a.p > b.p + tol) return false;
+    return a.q < b.q - 1e-12;
+  }
+
+  function kpis(pb, plan) {
+    const h = pb.P.hotel(), cf = pb.fuel.co2_factor, pen = pb.e.lateness_penalty_eur_h;
+    const k = { cost: 0, fuel: 0, co2: 0, disc: 0, risk: 0, late: 0, sea: 0, wait: 0 };
+    const legs = plan.map(x => {
+      const f = x.c.fuel + x.wait * h;
+      const cost = x.c.cost + x.wait * h * x.leg.unit + pen * x.late;
+      k.cost += cost; k.fuel += f; k.co2 += f * cf; k.disc += x.c.disc; k.risk += x.c.risk; k.late += x.late; k.sea += x.c.time; k.wait += x.wait;
+      return { id: x.leg.leg_id, from: x.leg.from_port, to: x.leg.to_port, label: x.o.label, path: x.o.path, dist: x.o.distance_nm,
+               wnm: x.o.weather_nm, rnm: x.o.reg_nm, v: x.c.v, dep: x.dep, arr: x.arr, berth: x.berth, wait: x.wait, late: x.late,
+               open: +x.leg.window_open_h, close: +x.leg.window_close_h, stay: x.leg.stay, sea: x.c.time, fuel: f, cost, disc: x.c.disc, risk: x.c.risk };
+    });
+    k.fuelTotal = k.fuel + pb.berthFuel; k.co2Total = k.fuelTotal * cf; k.costTotal = k.cost + pb.berthCost;
+    return { k, legs };
+  }
+
+  const pick = r => ({ cost: r.k.cost, co2: r.k.co2, disc: r.k.disc, risk: r.k.risk });
+
+  /* Table des gains : chaque objectif seul (départage par la somme normalisée des autres). */
+  function payoff(pb) {
+    const base = solve(pb, { p: { cost: 1 } });
+    if (!base) return null;
+    const sc = Object.fromEntries(OBJ.map(o => [o, Math.max(1, Math.abs(pick(base)[o]))]));
+    const table = {}, sols = {};
+    for (const o of OBJ) {
+      const t = {}; OBJ.filter(x => x !== o).forEach(x => t[x] = 1 / sc[x]);
+      const r = solve(pb, { p: { [o]: 1 }, t });
+      sols[o] = r; table[o] = pick(r);
+    }
+    const ideal = {}, nadir = {};
+    OBJ.forEach(o => { ideal[o] = Math.min(...OBJ.map(r => table[r][o])); nadir[o] = Math.max(...OBJ.map(r => table[r][o])); });
+    return { table, ideal, nadir, sols };
+  }
+
+  function weighted(pb, pay, wts) {
+    const p = {};
+    for (const o of OBJ) if (wts[o] > 0) { const r = pay.nadir[o] - pay.ideal[o]; p[o] = wts[o] / (r > 1e-9 ? r : 1); }
+    if (!Object.keys(p).length) p.cost = 1;
+    const t = {}; OBJ.forEach(o => t[o] = 1e-6 / Math.max(1, pay.nadir[o]));
+    return solve(pb, { p, t });
+  }
+
+  /* Plans supportés du front coût / objectif secondaire (somme pondérée balayée). */
+  function front(pb, pay, sec, n) {
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+      const lam = i / n, r = weighted(pb, pay, { cost: 1 - lam + 1e-4, [sec]: lam + 1e-4 });
+      if (r) pts.push({ lam, r, x: r.k.cost, y: r.k[sec] });
+    }
+    const nd = pts.filter(a => !pts.some(b => b !== a && b.x <= a.x + 1e-6 && b.y <= a.y + 1e-6 && (b.x < a.x - 1e-6 || b.y < a.y - 1e-6)));
+    const uniq = [];
+    nd.sort((a, b) => a.x - b.x).forEach(a => { if (!uniq.some(u => Math.abs(u.x - a.x) < 1e-3 && Math.abs(u.y - a.y) < 1e-3)) uniq.push(a); });
+    return uniq;
+  }
+
+  function knee(pts) {
+    if (pts.length < 3) return pts[0] || null;
+    const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+    const nx = x => (x - Math.min(...xs)) / Math.max(1e-12, Math.max(...xs) - Math.min(...xs));
+    const ny = y => (y - Math.min(...ys)) / Math.max(1e-12, Math.max(...ys) - Math.min(...ys));
+    const a = [nx(pts[0].x), ny(pts[0].y)], b = [nx(pts.at(-1).x), ny(pts.at(-1).y)], u = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(...u) || 1;
+    let best = pts[0], bd = -1;
+    pts.forEach(p => { const d = Math.abs(u[0] * (ny(p.y) - a[1]) - u[1] * (nx(p.x) - a[0])) / L; if (d > bd) { bd = d; best = p; } });
+    return best;
+  }
+
+  const api = { perf, evaluate, build, solve, payoff, weighted, front, knee, OBJ };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+{
+let D = window.WEB_DATA;
+const $ = id => document.getElementById(id);
+const PRESETS = { 'Économique': { cost: 1 }, 'Équilibré': { cost: .5, disc: .3, risk: .2 }, 'Confort': { cost: .3, disc: .6, risk: .1 }, 'Sécurité': { cost: .3, disc: .2, risk: .5 }, 'Bas carbone': { co2: .8, cost: .2 } };
+const WLAB = { cost: 'Coût', co2: 'CO₂', disc: 'Confort', risk: 'Sécurité' };
+const WEATHER = { calme: 'Mer calme', mistral: 'Mistral', libeccio: 'Libeccio' };
+const PAR = { calme: 'Par mer calme', mistral: 'Par mistral', libeccio: 'Par libeccio' };
+const SEC = { disc: 'Inconfort', risk: 'Risque', co2: 'CO₂' };
+const nf = (x, d = 0) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: d, minimumFractionDigits: d }).format(x);
+const pct = (a, b) => b ? (a - b) / Math.abs(b) * 100 : 0;
+const DAYS = ['sam', 'dim', 'lun', 'mar', 'mer', 'jeu', 'ven'];
+const clock = h => { const m = Math.round((18 + h) * 60), d = Math.floor(m / 1440), r = m % 1440; return `${DAYS[d % 7]} ${String(Math.floor(r / 60)).padStart(2, '0')}:${String(r % 60).padStart(2, '0')}`; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+const DEF = () => ({ ship: 'AURORA', route: 'MEDW7', weather: 'mistral', preset: 'Équilibré', w: { ...PRESETS['Équilibré'] }, sec: 'disc',
+  mgo: D.economics.fuel.MGO.price_eur_t, hfo: D.economics.fuel.HFO.price_eur_t, eua: D.economics.eua_price_eur_t,
+  pen: D.economics.lateness_penalty_eur_h, buf: D.economics.schedule_buffer_h, pssa: D.economics.pssa_speed_mode || 'soft' });
+let S = DEF();
+try { const saved = JSON.parse(localStorage.getItem('passage-plan') || 'null'); if (saved && saved.ship) S = { ...S, ...saved }; } catch (e) {}
+const save = () => { try { localStorage.setItem('passage-plan', JSON.stringify(S)); } catch (e) {} };
+
+const econ = () => { const e = JSON.parse(JSON.stringify(D.economics)); e.fuel.MGO.price_eur_t = +S.mgo; e.fuel.HFO.price_eur_t = +S.hfo; e.eua_price_eur_t = +S.eua; e.lateness_penalty_eur_h = +S.pen; e.schedule_buffer_h = +S.buf; e.pssa_speed_mode = S.pssa; return e; };
+const cache = new Map();
+function problem(ship, route, weather) {
+  const key = [ship, route, weather, S.mgo, S.hfo, S.eua, S.pen, S.buf, S.pssa].join('|');
+  if (!cache.has(key)) { const pb = Engine.build(D, ship, route, weather, econ()); cache.set(key, { pb, pay: pb.blocked ? null : Engine.payoff(pb) }); }
+  return cache.get(key);
+}
+
+/* ---------- contrôles ---------- */
+function controls() {
+  $('ship').innerHTML = D.ships.map(s => `<option value="${esc(s.ship_id)}">${esc(s.name)} · ${s.length_m} m</option>`).join('');
+  $('route').innerHTML = D.routes.map(r => `<option value="${esc(r.route_id)}">${esc(r.name.split(' (')[0])}</option>`).join('');
+  $('weather').innerHTML = D.scenarios.map(w => `<button type="button" data-w="${w}">${WEATHER[w] || w}</button>`).join('');
+  $('presets').innerHTML = Object.keys(PRESETS).map(p => `<button type="button" data-p="${p}">${p}</button>`).join('') + '<button type="button" data-p="Personnalisé">Personnalisé</button>';
+  $('weights').innerHTML = Object.keys(WLAB).map(k => `<div class="sl"><label for="w_${k}">${WLAB[k]}</label><input type="range" id="w_${k}" min="0" max="100" step="5"><output id="o_${k}"></output></div>`).join('');
+  $('pssa').innerHTML = '<button type="button" data-m="soft">Recommandation</button><button type="button" data-m="hard">Obligatoire</button>';
+  $('secsel').innerHTML = Object.keys(SEC).map(k => `<button type="button" data-s="${k}">${SEC[k]}</button>`).join('');
+  sync();
+}
+function sync() {
+  $('ship').value = S.ship; $('route').value = S.route;
+  for (const b of $('weather').children) b.setAttribute('aria-pressed', b.dataset.w === S.weather);
+  for (const b of $('presets').children) b.setAttribute('aria-pressed', b.dataset.p === S.preset);
+  for (const b of $('pssa').children) b.setAttribute('aria-pressed', b.dataset.m === S.pssa);
+  for (const b of $('secsel').children) b.setAttribute('aria-pressed', b.dataset.s === S.sec);
+  const tot = Object.values(S.w).reduce((a, b) => a + b, 0) || 1;
+  for (const k in WLAB) { $('w_' + k).value = Math.round((S.w[k] || 0) / tot * 100); $('o_' + k).textContent = Math.round((S.w[k] || 0) / tot * 100) + ' %'; }
+  $('mgo').value = S.mgo; $('hfo').value = S.hfo; $('eua').value = S.eua; $('pen').value = S.pen; $('buf').value = S.buf; $('bufo').textContent = nf(S.buf, 2).replace(/,?0+$/, '') + ' h';
+}
+let timer = null;
+const later = () => { clearTimeout(timer); timer = setTimeout(run, 90); };
+$('ship').addEventListener('change', e => { S.ship = e.target.value; run(); });
+$('route').addEventListener('change', e => { S.route = e.target.value; run(); });
+$('weather').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.weather = b.dataset.w; run(); } });
+$('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.preset = b.dataset.p; if (PRESETS[S.preset]) S.w = { ...PRESETS[S.preset] }; run(); });
+$('pssa').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.pssa = b.dataset.m; run(); } });
+$('secsel').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.sec = b.dataset.s; sync(); save(); drawPareto(); } });
+$('weights').addEventListener('input', e => { const k = e.target.id.slice(2); const tot = Object.values(S.w).reduce((a, b) => a + b, 0) || 1; const nw = {}; for (const j in WLAB) nw[j] = (S.w[j] || 0) / tot * 100; nw[k] = +e.target.value; S.w = nw; S.preset = 'Personnalisé'; for (const j in WLAB) $('o_' + j).textContent = Math.round(nw[j] / (Object.values(nw).reduce((a, b) => a + b, 0) || 1) * 100) + ' %'; for (const b of $('presets').children) b.setAttribute('aria-pressed', b.dataset.p === S.preset); later(); });
+for (const id of ['mgo', 'hfo', 'eua', 'pen']) $(id).addEventListener('change', e => { const v = +e.target.value; if (isFinite(v) && v >= 0) { S[id] = v; run(); } });
+$('buf').addEventListener('input', e => { S.buf = +e.target.value; $('bufo').textContent = nf(S.buf, 2).replace(/,?0+$/, '') + ' h'; later(); });
+$('reset').addEventListener('click', () => { S = DEF(); run(); });
+$('ctl').addEventListener('submit', e => e.preventDefault());
+
+/* ---------- calcul principal ---------- */
+let R = null;
+function run() {
+  sync(); save();
+  const { pb, pay } = problem(S.ship, S.route, S.weather);
+  R = { pb, pay, res: null, base: null };
+  if (!pb.blocked) { R.res = Engine.weighted(pb, pay, S.w); R.base = Engine.weighted(pb, pay, { cost: 1 }); }
+  if (!R.res && !pb.blocked) pb.alerts.push({ level: 'bloquant', cat: 'horaire', leg: '*', msg: 'Aucun plan ne respecte les fenêtres horaires et le retard maximal.' });
+  header(); kpis(); drawMap(); timeline(); legsTable(); alerts(); drawPareto(); shipCard(); drawFuel();
+  setTimeout(compare, 30);
+}
+
+function header() {
+  const ship = D.ships.find(s => s.ship_id === S.ship), route = D.routes.find(r => r.route_id === S.route);
+  $('context').textContent = `${ship.name} · ${route.name.split(' (')[0]} · ${WEATHER[S.weather]} · stratégie ${S.preset.toLowerCase()}`;
+  if (!R.res) { const b = R.pb.alerts.find(a => a.level === 'bloquant'); $('finding').textContent = `Croisière impossible : ${b ? b.msg : 'aucun plan faisable'}`; return; }
+  const k = R.res.k, b = R.base.k, dc = pct(k.costTotal, b.costTotal);
+  if (Math.abs(dc) < 0.05) { $('finding').textContent = `${PAR[S.weather]}, le plan le moins cher coûte ${nf(k.costTotal / 1000)} k€ et arrive à l'heure à chaque escale`; return; }
+  const gains = [['disc', "l'inconfort"], ['risk', 'le risque'], ['co2', 'le CO₂']].map(([m, l]) => [l, pct(k[m], b[m])]).filter(([, v]) => v < -1).map(([l, v]) => `${l} de ${nf(-v)} %`);
+  $('finding').textContent = gains.length ? `${PAR[S.weather]}, cette stratégie coûte ${dc >= 0 ? '+' : ''}${nf(dc, 1)} % et réduit ${gains.join(' et ')}` : `${PAR[S.weather]}, cette stratégie coûte ${dc >= 0 ? '+' : ''}${nf(dc, 1)} % sans gain notable sur les autres critères`;
+}
+
+function kpis() {
+  const items = [['costTotal', 'Coût total', v => nf(v / 1000) + ' k€'], ['fuelTotal', 'Carburant', v => nf(v) + ' t'], ['co2Total', 'CO₂', v => nf(v) + ' t'],
+    ['disc', 'Inconfort', v => nf(v / 1000) + ' k pax·h'], ['risk', 'Risque', v => nf(v)], ['late', 'Retard', v => nf(v, 1) + ' h']];
+  $('kpis').innerHTML = items.map(([k, l, f]) => {
+    if (!R.res) return `<div class="kpi"><span>${l}</span><b>—</b></div>`;
+    const v = R.res.k[k], b = R.base.k[k], d = pct(v, b);
+    const delta = (k === 'late' || Math.abs(d) < 0.5) ? '<i class="muted">= plan économique</i>' : `<i class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${nf(Math.abs(d))} % vs économique</i>`;
+    return `<div class="kpi"><span>${l}</span><b class="num">${f(v)}</b>${delta}</div>`;
+  }).join('');
+}
+
+/* ---------- carte ---------- */
+const LON0 = 0.6, LON1 = 15.4, LAT0 = 37.9, LAT1 = 44.9, KX = Math.cos(41.4 * Math.PI / 180);
+function projector(W, H) {
+  const uw = (LON1 - LON0) * KX, uh = LAT1 - LAT0, sc = Math.min(W / uw, H / uh), ox = (W - uw * sc) / 2, oy = (H - uh * sc) / 2;
+  return ([la, lo]) => [ox + (lo - LON0) * KX * sc, oy + (LAT1 - la) * sc];
+}
+const pathD = (pts, P, close) => pts.map((p, i) => (i ? 'L' : 'M') + P(p).map(v => v.toFixed(1)).join(' ')).join('') + (close ? 'Z' : '');
+const hsFill = hs => `color-mix(in srgb, var(--hs) ${Math.round(Math.max(0, Math.min(1, (hs - 0.6) / 4.2)) * 78)}%, var(--sea))`;
+function tipAt(tip, fig, x, y, html) { tip.innerHTML = html; tip.style.opacity = 1; const W = fig.clientWidth; tip.style.left = Math.min(Math.max(8, x + 14), W - tip.offsetWidth - 8) + 'px'; tip.style.top = Math.max(8, y - tip.offsetHeight - 10) + 'px'; }
+function drawMap() {
+  const svg = $('map'), fig = $('mapfig'), W = fig.clientWidth, H = fig.clientHeight, P = projector(W, H), narrow = W < 560;
+  const nodes = D.nav.nodes, ports = Object.fromEntries(D.ports.map(p => [p.port_id, p]));
+  const pt = id => nodes[id];
+  let s = `<defs><clipPath id="frame"><rect width="${W}" height="${H}"/></clipPath></defs><rect width="${W}" height="${H}" fill="var(--sea)"/>`;
+  s += '<g clip-path="url(#frame)">';
+  [...D.weather_zones].filter(z => z.zone_id !== 'WZ_OPEN').sort((a, b) => b.priority - a.priority).forEach(z => {
+    s += `<path d="${pathD(z.polygon, P, 1)}" fill="${hsFill(z.hs[S.weather])}" stroke="none" data-z="${z.zone_id}"/>`;
+  });
+  const land = [...Object.values(COAST), ...Object.values(D.land)];
+  land.forEach(poly => { s += `<path d="${pathD(poly, P, 1)}" fill="var(--land)" stroke="var(--landline)" stroke-width="1"/>`; });
+  D.reg_zones.filter(z => z.type !== 'ECA').forEach(z => { s += `<path d="${pathD(z.polygon, P, 1)}" fill="none" stroke="var(--navy)" stroke-width="1.4" stroke-dasharray="6 5" opacity=".75" pointer-events="none"/>`; });
+  D.nav.edges.forEach(([a, b]) => { const [x1, y1] = P(pt(a)), [x2, y2] = P(pt(b)); s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--ink)" stroke-opacity=".08" stroke-width="1"/>`; });
+  const route = D.routes.find(r => r.route_id === S.route);
+  route.legs.forEach(l => (D.options[`${l.leg_id}|${S.weather}`] || []).forEach(o => { s += `<path d="${pathD(o.path.map(pt), P)}" fill="none" stroke="var(--ink)" stroke-opacity=".35" stroke-width="1.2" stroke-dasharray="2 4"/>`; }));
+  s += '</g><g id="track">';
+  if (R.res) R.res.legs.forEach((l, i) => {
+    const d = pathD(l.path.map(pt), P);
+    s += `<path class="trk" d="${d}" fill="none" stroke="var(--track)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    s += `<path class="hit" data-i="${i}" d="${d}" fill="none" stroke="transparent" stroke-width="16"/>`;
+  });
+  s += '</g>';
+  const onRoute = new Set(route.legs.flatMap(l => [l.from_port, l.to_port]));
+  D.ports.forEach(p => {
+    const [x, y] = P([p.lat, p.lon]), on = onRoute.has(p.port_id);
+    if (!on && narrow) return;
+    s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${on ? 5 : 3}" fill="${on ? 'var(--ink)' : 'var(--muted)'}" stroke="var(--bg)" stroke-width="1.5"/>`;
+    s += `<text x="${(x + 7).toFixed(1)}" y="${(y - 6).toFixed(1)}" font-size="${on ? 13 : 11}" font-weight="${on ? 600 : 400}" fill="var(--ink)" stroke="var(--land)" stroke-width="3" paint-order="stroke">${esc(p.name.replace(' de Majorque', '').replace('-sur-Mer', ''))}</text>`;
+  });
+  if (R.res) R.res.legs.forEach((l, i) => {
+    const pts = l.path.map(pt), m = pts[Math.floor(pts.length / 2)], m2 = pts[Math.max(0, Math.floor(pts.length / 2) - 1)];
+    const [x, y] = P([(m[0] + m2[0]) / 2, (m[1] + m2[1]) / 2]);
+    s += `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--track)" stroke="var(--sea)" stroke-width="4" paint-order="stroke" pointer-events="none">${narrow ? i + 1 : nf(l.v, 1) + ' nd'}</text>`;
+  });
+  svg.innerHTML = s;
+  svg.querySelectorAll('path.trk').forEach(p => p.style.setProperty('--len', Math.ceil(p.getTotalLength())));
+  const tip = $('tip');
+  svg.onmousemove = e => {
+    const r = fig.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = e.target;
+    if (t.classList.contains('hit')) {
+      const l = R.res.legs[+t.dataset.i], worst = Object.keys(l.wnm).filter(z => l.wnm[z] > 1).map(z => D.weather_zones.find(w => w.zone_id === z)).sort((a, b) => b.hs[S.weather] - a.hs[S.weather])[0];
+      tipAt(tip, fig, x, y, `<b>Étape ${+t.dataset.i + 1} · ${esc(ports[l.from].name)} → ${esc(ports[l.to].name)}</b><br>Route ${esc(l.label)} · ${nf(l.dist)} nm<br>${nf(l.v, 1)} nœuds · ${nf(l.fuel)} t de carburant${worst ? `<br>Houle max : ${nf(worst.hs[S.weather], 1)} m (${esc(worst.name)})` : ''}`);
+    } else if (t.dataset.z) {
+      const z = D.weather_zones.find(w => w.zone_id === t.dataset.z);
+      tipAt(tip, fig, x, y, `<b>${esc(z.name)}</b><br>Houle ${nf(z.hs[S.weather], 1)} m · vent ${nf(z.wind[S.weather])} nœuds`);
+    } else tip.style.opacity = 0;
+  };
+  svg.onmouseleave = () => { tip.style.opacity = 0; };
+  fig.querySelectorAll('.blocked').forEach(n => n.remove());
+  if (!R.res) { const d = document.createElement('div'); d.className = 'blocked'; const b = R.pb.alerts.find(a => a.level === 'bloquant'); d.textContent = 'Pas de route tracée : ' + (b ? b.msg : 'aucun plan faisable'); fig.appendChild(d); }
+  $('maplegend').innerHTML = `<span>Houle :</span>${[1, 2, 3, 4.5].map(h => `<span><i class="sw" style="background:${hsFill(h)}"></i>${nf(h, 1)} m</span>`).join('')}<span><i class="ln"></i>route optimisée</span><span><i class="ln" style="border-top:2px dotted var(--muted)"></i>routes candidates</span><span><i class="ln" style="border-top:2px dashed var(--navy)"></i>zone cétacés et Bonifacio</span><span>Côtes simplifiées</span>`;
+}
+
+/* ---------- chronologie, tableau, alertes ---------- */
+function timeline() {
+  if (!R.res) { $('timeline').innerHTML = '<p class="muted">Aucun plan à afficher.</p>'; $('axis').innerHTML = ''; return; }
+  const L = R.res.legs, T = Math.max(...L.map(l => l.berth + l.stay), ...L.map(l => l.close)) + 2, p = h => (h / T * 100).toFixed(2) + '%';
+  const short = id => id.slice(2, 5);
+  $('timeline').innerHTML = L.map((l, i) => `<div class="tlr"><span><b>${i + 1}</b> ${short(l.from)} → ${short(l.to)}</span><div class="tlt" title="Départ ${clock(l.dep)}, arrivée ${clock(l.arr)}">
+<div class="win" style="left:${p(l.open)};width:${p(l.close - l.open)}"></div>
+<div class="sea" style="left:${p(l.dep)};width:${p(l.sea)}"></div>
+${l.wait > 0.01 ? `<div class="wait" style="left:${p(l.arr)};width:${p(l.wait)}"></div>` : ''}
+${l.stay ? `<div class="stay" style="left:${p(l.berth)};width:${p(l.stay)}"></div>` : ''}</div></div>`).join('');
+  const ticks = [], step = $('timeline').clientWidth < 520 ? 48 : 24; for (let h = 6; h < T; h += step) ticks.push(h);
+  $('axis').innerHTML = ticks.map(h => `<span style="left:${p(h)}">${clock(h).split(' ')[0]}${step === 24 ? ' 0h' : ''}</span>`).join('');
+}
+function legsTable() {
+  if (!R.res) { $('legs').innerHTML = ''; return; }
+  const ports = Object.fromEntries(D.ports.map(p => [p.port_id, p]));
+  $('legs').innerHTML = `<thead><tr><th>Étape</th><th>Route</th><th class="n">Distance</th><th class="n">Vitesse</th><th class="n">Départ</th><th class="n">Arrivée</th><th class="n">Fenêtre</th><th class="n">Attente</th><th class="n">Carburant</th><th class="n">Coût</th></tr></thead><tbody>` +
+    R.res.legs.map((l, i) => `<tr><td>${i + 1}. ${esc(ports[l.from].name)} → ${esc(ports[l.to].name)}</td><td>${esc(l.label)}</td><td class="n">${nf(l.dist)} nm</td><td class="n">${nf(l.v, 1)} nd</td><td class="n">${clock(l.dep)}</td><td class="n">${clock(l.arr)}${l.late > 0.01 ? ` <span class="up">+${nf(l.late, 1)} h</span>` : ''}</td><td class="n">${clock(l.open).slice(4)}–${clock(l.close).slice(4)}</td><td class="n">${nf(l.wait, 1)} h</td><td class="n">${nf(l.fuel)} t</td><td class="n">${nf(l.cost / 1000)} k€</td></tr>`).join('') +
+    `</tbody><tfoot><tr><td><b>Total</b></td><td></td><td class="n"><b>${nf(R.res.legs.reduce((a, l) => a + l.dist, 0))} nm</b></td><td></td><td></td><td></td><td></td><td class="n">${nf(R.res.k.wait, 1)} h</td><td class="n"><b>${nf(R.res.k.fuel)} t</b></td><td class="n"><b>${nf(R.res.k.cost / 1000)} k€</b></td></tr></tfoot>`;
+}
+function planAlerts() {
+  const out = [...R.pb.alerts]; if (!R.res) return out;
+  R.res.legs.forEach((l, i) => {
+    for (const z in l.wnm) { const zz = D.weather_zones.find(w => w.zone_id === z), h = zz.hs[S.weather]; if (l.wnm[z] >= 1 && h >= 3) out.push({ level: 'attention', cat: 'météo', leg: i + 1, msg: `${zz.name} : houle ${nf(h, 1)} m sur ${nf(l.wnm[z])} nm` }); }
+    const ps = l.rnm.RZ_NWMED_PSSA || 0; if (R.pb.cfg.pssaSpeed && ps >= 1 && l.v > R.pb.cfg.pssaSpeed) out.push({ level: 'attention', cat: 'vitesse', leg: i + 1, msg: `${nf(l.v, 1)} nœuds sur ${nf(ps)} nm de zone cétacés (10–13 nœuds recommandés si des cétacés sont signalés)` });
+    if ((l.rnm.RZ_BONIF || 0) >= 1) out.push({ level: 'info', cat: 'détroit', leg: i + 1, msg: 'Passage des Bouches de Bonifacio : pilotage recommandé' });
+    if (l.late > 0.01) out.push({ level: 'attention', cat: 'horaire', leg: i + 1, msg: `Retard de ${nf(l.late, 1)} h à l'arrivée` });
+  });
+  return out;
+}
+function alerts() {
+  const a = planAlerts(), order = { bloquant: 0, attention: 1, info: 2 }, lab = { bloquant: 'Bloquant', attention: 'Attention', info: 'Info' };
+  a.sort((x, y) => order[x.level] - order[y.level]);
+  $('alerts').innerHTML = a.length ? a.map(x => `<li><span class="lv ${x.level}">${lab[x.level]} · ${esc(x.cat)}</span><span>${x.leg !== '*' ? `Étape ${esc(String(x.leg).replace(/^.*_L/, ''))} : ` : ''}${esc(x.msg)}</span></li>`).join('') : '<li><span class="lv info">Info</span><span>Aucune alerte pour ce plan.</span></li>';
+}
+
+/* ---------- Pareto ---------- */
+function axes(W, H, m, xs, ys, fx, fy, xl, yl) {
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), px = (x1 - x0) * .08 || Math.abs(x0) * .05 || 1, py = (y1 - y0) * .1 || Math.abs(y0) * .05 || 1;
+  const X = v => m.l + (v - (x0 - px)) / ((x1 + px) - (x0 - px)) * (W - m.l - m.r), Y = v => H - m.b - (v - (y0 - py)) / ((y1 + py) - (y0 - py)) * (H - m.t - m.b);
+  let s = '';
+  const nt = W < 520 ? 3 : 5;
+  for (let i = 0; i <= nt; i++) { const v = (x0 - px) + i / nt * ((x1 + px) - (x0 - px)); s += `<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--line)"/><text x="${X(v)}" y="${H - m.b + 16}" text-anchor="middle" font-size="12" fill="var(--muted)">${fx(v)}</text>`; }
+  for (let i = 0; i <= 4; i++) { const v = (y0 - py) + i / 4 * ((y1 + py) - (y0 - py)); s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--muted)">${fy(v)}</text>`; }
+  s += `<text x="${W - m.r}" y="${m.t - 8}" text-anchor="end" font-size="12" fill="var(--muted)">${xl} →</text><text x="${m.l}" y="${m.t - 8}" font-size="12" fill="var(--muted)">↑ ${yl}</text>`;
+  return { X, Y, s };
+}
+let FRONT = [];
+function drawPareto() {
+  const svg = $('par'), fig = $('parfig'), W = fig.clientWidth, H = fig.clientHeight;
+  if (!R.res) { svg.innerHTML = ''; $('parnote').textContent = 'Pas de front : la croisière est impossible dans ce scénario.'; return; }
+  FRONT = Engine.front(R.pb, R.pay, S.sec, 24);
+  const kn = Engine.knee(FRONT), cur = { x: R.res.k.cost, y: R.res.k[S.sec] };
+  const fy = S.sec === 'disc' ? v => nf(v / 1000) + ' k' : v => nf(v);
+  const A = axes(W, H, { l: 58, r: 14, t: 24, b: 30 }, [...FRONT.map(p => p.x), cur.x], [...FRONT.map(p => p.y), cur.y], v => nf(v / 1000) + ' k€', fy, 'Coût de mer', SEC[S.sec] + (S.sec === 'disc' ? ' (pax·h)' : S.sec === 'co2' ? ' (t)' : ''));
+  let s = A.s + `<path d="${FRONT.map((p, i) => (i ? 'L' : 'M') + A.X(p.x).toFixed(1) + ' ' + A.Y(p.y).toFixed(1)).join('')}" fill="none" stroke="var(--navy)" stroke-width="2"/>`;
+  FRONT.forEach((p, i) => { s += `<circle data-i="${i}" cx="${A.X(p.x)}" cy="${A.Y(p.y)}" r="7" fill="var(--navy)" stroke="var(--bg)" stroke-width="2" style="cursor:pointer"/>`; });
+  if (kn && FRONT.length > 2) s += `<circle cx="${A.X(kn.x)}" cy="${A.Y(kn.y)}" r="13" fill="none" stroke="var(--good)" stroke-width="2.5" pointer-events="none"/>`;
+  s += `<circle cx="${A.X(cur.x)}" cy="${A.Y(cur.y)}" r="9" fill="none" stroke="var(--track)" stroke-width="3" pointer-events="none"/>`;
+  svg.innerHTML = s;
+  $('parnote').innerHTML = FRONT.length === 1 ? `Un seul point : le coût et ${SEC[S.sec].toLowerCase()} ne sont pas en conflit dans ce scénario (à carburant fixé, le CO₂ suit le coût).` : `<span style="color:var(--track)">●</span> plan affiché · <span style="color:var(--good)">○</span> meilleur compromis (coude) · ${FRONT.length} plans optimaux.`;
+  const tip = $('tip2');
+  svg.onmousemove = e => { const t = e.target; if (t.dataset.i == null) { tip.style.opacity = 0; return; } const p = FRONT[+t.dataset.i], r = fig.getBoundingClientRect(); tipAt(tip, fig, e.clientX - r.left, e.clientY - r.top, `<b>${nf(p.x / 1000, 1)} k€</b> · ${SEC[S.sec]} ${fy(p.y)}<br>Poids : coût ${nf((1 - p.lam) * 100)} %, ${SEC[S.sec].toLowerCase()} ${nf(p.lam * 100)} %<br><span class="muted">Cliquer pour adopter ce plan</span>`); };
+  svg.onmouseleave = () => { tip.style.opacity = 0; };
+  svg.onclick = e => { const t = e.target; if (t.dataset.i == null) return; const p = FRONT[+t.dataset.i]; S.w = { cost: (1 - p.lam) * 100 + 0.01, [S.sec]: p.lam * 100 + 0.01 }; S.preset = 'Personnalisé'; run(); };
+}
+
+/* ---------- comparaison ---------- */
+function compare() {
+  const rows = Object.keys(PRESETS), cols = D.scenarios;
+  const cell = {};
+  cols.forEach(w => { const { pb, pay } = problem(S.ship, S.route, w); if (pb.blocked) return; const base = Engine.weighted(pb, pay, PRESETS['Économique']); rows.forEach(p => { const r = Engine.weighted(pb, pay, PRESETS[p]); if (r && base) cell[p + '|' + w] = { r, base }; }); });
+  $('cmp').innerHTML = `<thead><tr><th>Stratégie</th>${cols.map(w => `<th class="n">${WEATHER[w]}</th>`).join('')}</tr></thead><tbody>` + rows.map(p => `<tr><th>${p}</th>${cols.map(w => {
+    const c = cell[p + '|' + w], cur = p === S.preset && w === S.weather ? ' cur' : '';
+    if (!c) return `<td class="n${cur}" data-p="${p}" data-w="${w}"><span class="muted">impossible</span></td>`;
+    const dc = pct(c.r.k.costTotal, c.base.k.costTotal), dd = pct(c.r.k.disc, c.base.k.disc), dr = pct(c.r.k.risk, c.base.k.risk);
+    return `<td class="n${cur}" data-p="${p}" data-w="${w}"><b>${nf(c.r.k.costTotal / 1000)} k€</b><small>${Math.abs(dc) < .05 ? 'référence' : (dc > 0 ? '+' : '') + nf(dc, 1) + ' % coût'}</small>${Math.abs(dd) >= 1 ? `<small>inconfort ${dd > 0 ? '+' : '−'}${nf(Math.abs(dd))} %</small>` : ''}${Math.abs(dr) >= 1 ? `<small>risque ${dr > 0 ? '+' : '−'}${nf(Math.abs(dr))} %</small>` : ''}</td>`;
+  }).join('')}</tr>`).join('') + '</tbody>';
+}
+$('cmp').addEventListener('click', e => { const td = e.target.closest('td[data-p]'); if (!td) return; S.preset = td.dataset.p; S.weather = td.dataset.w; S.w = { ...PRESETS[S.preset] }; run(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+/* ---------- fiche navire ---------- */
+function shipCard() {
+  const s = D.ships.find(x => x.ship_id === S.ship), P = Engine.perf(s), ok = new Set(D.compatible[S.ship]);
+  $('shipname').textContent = s.name;
+  const rows = [['Longueur × largeur', `${nf(s.length_m)} × ${nf(s.beam_m, 1)} m`], ["Tirant d'eau", `${nf(s.draft_m, 1)} m`], ['Jauge brute', nf(s.gt) + ' GT'], ['Passagers / équipage', `${nf(s.pax)} / ${nf(s.crew)}`],
+    ['Vitesse de service', `${nf(s.v_ref_kn, 1)} nœuds`], ['Vitesse max (mer calme)', `${nf(P.vmax(0), 1)} nœuds`], ['Puissance hôtelière', `${nf(s.p_hotel_mw, 1)} MW`],
+    ['Carburant', `${s.fuel_type}${String(s.scrubber) === 'true' ? ' + scrubber' : ''}`], ['Houle maximale admise', `${nf(s.hs_limit_m, 1)} m`], ['Vitesse la plus économique', `${nf(P.vEco(0), 1)} nœuds`]];
+  $('specs').innerHTML = rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+  $('ports').innerHTML = D.ports.map(p => ok.has(p.port_id) ? `<span>✓ ${esc(p.name)}</span>` : `<span class="no" title="${p.max_length_m < s.length_m ? 'trop long' : "tirant d'eau"}">✗ ${esc(p.name)}</span>`).join('');
+}
+function drawFuel() {
+  const s = D.ships.find(x => x.ship_id === S.ship), P = Engine.perf(s), svg = $('fuel'), fig = $('fuelfig'), W = fig.clientWidth, H = fig.clientHeight;
+  const series = [[0, 'var(--navy)', 'mer calme'], [2.5, 'var(--warn)', 'Hs 2,5 m'], [4.5, 'var(--track)', 'Hs 4,5 m']].filter(([h]) => h <= s.hs_limit_m);
+  const data = series.map(([h, c, l]) => { const vs = []; for (let v = 8; v <= P.vmax(h) + 1e-9; v += 0.25) vs.push([v, P.perNm(v, h)]); return { h, c, l, vs }; });
+  const all = data.flatMap(d => d.vs);
+  const A = axes(W, H, { l: 52, r: 14, t: 24, b: 30 }, all.map(p => p[0]), all.map(p => p[1]), v => nf(v) + ' nd', v => nf(v, 2), 'Vitesse', 't / mille');
+  let o = A.s;
+  data.forEach(d => { o += `<path d="${d.vs.map((p, i) => (i ? 'L' : 'M') + A.X(p[0]).toFixed(1) + ' ' + A.Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="${d.c}" stroke-width="2.5"/>`; const e = d.vs.at(-1); o += `<text x="${A.X(e[0]) - 4}" y="${A.Y(e[1]) - 8}" text-anchor="end" font-size="12" font-weight="600" fill="${d.c}">${d.l}</text>`; });
+  const ve = P.vEco(0); o += `<line x1="${A.X(ve)}" x2="${A.X(ve)}" y1="24" y2="${H - 30}" stroke="var(--muted)" stroke-dasharray="4 4"/><text x="${A.X(ve) + 6}" y="40" font-size="12" fill="var(--muted)">plus économique</text>`;
+  o += `<rect x="52" y="24" width="${W - 66}" height="${H - 54}" fill="transparent" id="fhit"/>`;
+  svg.innerHTML = o;
+  $('fuelnote').textContent = `À ${nf(s.v_ref_kn)} nœuds, le ${s.name.replace(/ \((réel|estimé|fictif)\)/, '')} brûle ${nf(P.rate(s.v_ref_kn, 0) * 24)} t par jour. En dessous de ${nf(ve, 1)} nœuds, chaque mille coûte plus cher : la charge hôtelière tourne plus longtemps.`;
+  const tip = $('tip3');
+  svg.onmousemove = e => { const r = fig.getBoundingClientRect(), x = e.clientX - r.left; if (e.target.id !== 'fhit') { tip.style.opacity = 0; return; } const lo = all[0][0], v = Math.round((lo + (x - 52) / (W - 66) * (Math.max(...all.map(p => p[0])) - lo)) * 4) / 4; tipAt(tip, fig, x, e.clientY - r.top, `<b>${nf(v, 2)} nœuds</b><br>` + data.filter(d => v <= P.vmax(d.h)).map(d => `${d.l} : ${nf(P.perNm(v, d.h), 3)} t/mille`).join('<br>')); };
+  svg.onmouseleave = () => { tip.style.opacity = 0; };
+}
+
+/* ---------- données personnelles ---------- */
+$('load').addEventListener('click', () => {
+  try {
+    const nd = JSON.parse($('paste').value);
+    for (const k of ['economics', 'ships', 'ports', 'routes', 'scenarios', 'weather_zones', 'reg_zones', 'nav', 'options', 'compatible', 'regulations']) if (!(k in nd)) throw new Error(`clé « ${k} » manquante`);
+    D = nd; cache.clear(); S = DEF(); controls(); run(); $('loadmsg').textContent = 'Données chargées.';
+  } catch (err) { $('loadmsg').textContent = 'Impossible de charger : ' + err.message; }
+});
+
+controls();
+if (!D.ships.some(s => s.ship_id === S.ship) || !D.routes.some(r => r.route_id === S.route)) S = DEF();
+run();
+const ro = new ResizeObserver(() => { if (R) { drawMap(); drawPareto(); drawFuel(); } });
+ro.observe($('mapfig')); ro.observe($('parfig')); ro.observe($('fuelfig'));
+}
+</script>
+</body>
+</html>

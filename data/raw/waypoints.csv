@@ -1,0 +1,42 @@
+wp_id,lat,lon,description
+W_BCN_OFF,41.25,2.45,Large de Barcelone
+W_COSTA_BRAVA,41.85,3.40,Large Costa Brava
+W_CREUS,42.40,3.45,Large du cap de Creus
+W_LION_W,42.95,3.40,Golfe du Lion ouest (côtier)
+W_LION_N,43.20,4.30,Golfe du Lion nord (large Camargue)
+W_LION_C,42.30,4.20,Golfe du Lion centre (large)
+W_MRS_OFF,43.22,5.10,Large de Marseille
+W_PROV_S,42.85,5.90,Large de Toulon
+W_HYERES_S,42.85,6.45,Sud des îles d'Hyères
+W_AZUR,43.25,7.25,Large de la Côte d'Azur
+W_SANREMO,43.70,8.00,Large de San Remo
+W_LIGURE_C,43.40,8.20,Mer Ligure centre
+W_GOA_OFF,44.25,8.85,Large de Gênes
+W_LIGURE_E,43.90,9.40,Mer Ligure est
+W_CAPRAIA_E,43.00,9.95,Canal de Corse (Capraia-Elbe)
+W_PIANOSA_E,42.55,10.15,Est de Pianosa
+W_GIGLIO_S,42.15,11.00,Sud de Giglio
+W_CVV_OFF,42.00,11.65,Large de Civitavecchia
+W_CORSICA_E,42.30,10.00,Est de la Corse
+W_TYRRH_N,41.60,11.00,Tyrrhénienne nord
+W_ANZIO,41.35,12.30,Large d'Anzio
+W_PONZA_N,41.05,13.10,Entre Circeo et Ponza
+W_PONZA_W,40.85,12.60,Ouest de Ponza
+W_ISCHIA_S,40.62,13.95,Sud d'Ischia
+W_NAP_OFF,40.70,14.15,Approche de Naples
+W_TYRRH_C,40.50,12.00,Tyrrhénienne centre
+W_TYRRH_SW,39.60,11.00,Tyrrhénienne sud-ouest
+W_SARD_SE,39.00,9.95,Sud-est Sardaigne
+W_SARD_S,38.65,8.80,Sud Sardaigne
+W_SARD_SW,38.85,8.20,Sud-ouest Sardaigne
+W_BONIF_E,41.38,9.60,Entrée est des Bouches de Bonifacio
+W_BONIF_C,41.30,9.22,Bouches de Bonifacio centre
+W_BONIF_W,41.40,8.85,Sortie ouest des Bouches de Bonifacio
+W_SARD_NW,41.00,7.80,Nord-ouest Sardaigne
+W_BALEAR_E,39.95,4.60,Est de Minorque
+W_MALL_SE,39.00,3.20,Sud-est de Majorque
+W_CABRERA_W,39.05,2.75,Ouest de Cabrera
+W_PMI_OFF,39.42,2.62,Baie de Palma
+W_FIGUERA_S,39.38,2.45,Sud du cap de Cala Figuera
+W_DRAGONERA_W,39.55,2.20,Ouest de Sa Dragonera
+W_AJA_OFF,41.90,8.40,Large d'Ajaccio

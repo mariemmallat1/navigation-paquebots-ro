@@ -1,0 +1,4 @@
+ship_id,name,ship_type,length_m,beam_m,draft_m,gt,pax,crew,v_ref_kn,p_prop_ref_mw,p_prop_max_mw,p_hotel_mw,sfoc_t_per_mwh,fuel_type,scrubber,hs_limit_m,c_added_resistance
+AURORA,MSC Musica (réel),cruise,293.83,32.3,7.70,92409,2550,987,22.0,30.6,35.0,9.0,0.200,MGO,false,5.0,0.025
+TITAN,Oasis of the Seas (réel),cruise,361.8,47.0,9.3,226838,5400,2150,22.0,55.3,60.0,18.0,0.195,HFO,true,5.5,0.020
+BREEZE,Navire d'expédition (estimé),expedition,160,24.0,5.6,25000,600,350,17.0,12.0,15.5,3.5,0.215,MGO,false,4.0,0.035

@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+# Environnements virtuels
+.venv/
+.venv-*/
+venv/
+env/
+# Éditeurs / système
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+# Secrets éventuels
+.env
+.streamlit/secrets.toml
