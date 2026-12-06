@@ -1,5 +1,14 @@
 # Aide à la décision pour la navigation de paquebots
 ### Graphe de connaissances Neo4j + recherche opérationnelle multi-objectif + tableau de bord
+## 🌐 Tableau de bord en ligne
+
+**👉 [Ouvrir le tableau de bord interactif](https://mariemmallat1.github.io/navigation-paquebots-ro/)**
+
+Aucune installation nécessaire : le tableau de bord s'ouvre directement dans le navigateur, sur ordinateur comme sur téléphone. Choisissez le navire, la croisière, la météo et la stratégie, puis observez la route optimisée, les indicateurs, les alertes et le front de Pareto.
+
+[![Aperçu : plan Équilibré par mistral](results/figures/2b_carte_mistral_equilibre.png)](https://mariemmallat1.github.io/navigation-paquebots-ro/)
+
+---
 
 Ce projet couple un **graphe de connaissances** (navires, ports, couloirs de navigation, zones météo, zones et textes réglementaires, croisières) à un **modèle d'optimisation MILP multi-objectif**. Pour chaque étape (leg) d'une croisière, le modèle choisit la route et la vitesse en arbitrant entre coût (carburant + EU ETS), émissions, confort des passagers, risque et ponctualité. Un **tableau de bord Streamlit** expose les résultats.
 
